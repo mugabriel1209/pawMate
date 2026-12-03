@@ -76,7 +76,8 @@ export async function fetchNotionIngredients() {
       let imageUrl = "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300";
       if (englishName) {
         const cleanEngName = englishName.trim().toLowerCase().replace(/\s+/g, '-');
-        imageUrl = `/images/ingredients/${cleanEngName}.jpg`;
+        const baseUrl = import.meta.env.BASE_URL || '/';
+        imageUrl = `${baseUrl}images/ingredients/${cleanEngName}.jpg`;
       }
 
       const giKey = keys.find(k => k.toLowerCase().includes('gi值') || k.toLowerCase() === 'gi');
@@ -117,12 +118,12 @@ export async function fetchNotionIngredients() {
         id: page.id || String(index + 1),
         name,
         englishName,
-        category: categoryName || '其他類',
-        functionCategory: functionCategory || '一般保養',
-        dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '適量',
-        catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '適量',
-        qi: findVal(['四氣', '性味', '屬性', 'qi']) || '平性',
-        flavor: findVal(['五味', '味道', 'flavor']) || '甘',
+        category: categoryName || '未分類',
+        functionCategory: functionCategory || '未分類',
+        dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '未分類',
+        catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '未分類',
+        qi: findVal(['四氣', '性味', '屬性', 'qi']) || '未分類',
+        flavor: findVal(['五味', '味道', 'flavor']) || '未分類',
         gi: giVal,
         giLevel,
         gl: glVal,
@@ -182,7 +183,8 @@ export async function fetchNotionRecipes() {
       let imageUrl = "https://images.unsplash.com/photo-1545231095-3f2847990176?w=600";
       if (englishCode) {
         const cleanCode = englishCode.trim().toLowerCase().replace(/\s+/g, '-');
-        imageUrl = `/images/recipes/${cleanCode}.jpg`;
+        const baseUrl = import.meta.env.BASE_URL || '/';
+        imageUrl = `${baseUrl}images/recipes/${cleanCode}.jpg`;
       }
 
       // 健康訴求 (醒目標籤)
