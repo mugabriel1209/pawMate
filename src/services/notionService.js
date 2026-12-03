@@ -65,10 +65,10 @@ export async function fetchNotionIngredients() {
       };
 
       const catKey = keys.find(k => k === '食材分類' || k.toLowerCase() === 'category') || keys.find(k => k.includes('食材分類'));
-      const categoryName = catKey ? getPropText(props[catKey]) : '其他類';
+      const categoryName = catKey ? getPropText(props[catKey]) : '未填寫';
 
       const funcKey = keys.find(k => k.includes('功能分類') || k.includes('功能') || k.includes('保健') || k.toLowerCase().includes('function'));
-      const functionCategory = funcKey ? getPropText(props[funcKey]) : '一般保養';
+      const functionCategory = funcKey ? getPropText(props[funcKey]) : '未填寫';
 
       const name = findVal(['食材名稱', '名稱', 'name']) || `未命名食材 ${index + 1}`;
       const englishName = findVal(['英文', 'english', 'eng']) || '';
@@ -118,7 +118,7 @@ export async function fetchNotionIngredients() {
         id: page.id || String(index + 1),
         name,
         englishName,
-        category: categoryName || '尚未填寫',
+        category: categoryName || '未填寫',
         functionCategory: functionCategory || '未填寫',
         dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '未填寫',
         catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '未填寫',
