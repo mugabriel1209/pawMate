@@ -36,7 +36,12 @@ export async function fetchNotionIngredients() {
   if (!token || !databaseId) return null;
 
   try {
-    const response = await fetch(`/notion-api/v1/databases/${databaseId}/query`, {
+    const endpoint = `/v1/databases/${databaseId}/query`;
+    const url = import.meta.env.PROD
+      ? `/api/proxy?endpoint=${encodeURIComponent(endpoint)}`
+      : `/notion-api${endpoint}`;
+
+    const response = await fetch(url, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -112,12 +117,12 @@ export async function fetchNotionIngredients() {
         id: page.id || String(index + 1),
         name,
         englishName,
-        category: categoryName || '未分類',
-        functionCategory: functionCategory || '未分類',
-        dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '尚未填寫',
-        catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '尚未填寫',
-        qi: findVal(['四氣', '性味', '屬性', 'qi']) || '尚未填寫',
-        flavor: findVal(['五味', '味道', 'flavor']) || '尚未填寫',
+        category: categoryName || '其他類',
+        functionCategory: functionCategory || '一般保養',
+        dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '適量',
+        catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '適量',
+        qi: findVal(['四氣', '性味', '屬性', 'qi']) || '平性',
+        flavor: findVal(['五味', '味道', 'flavor']) || '甘',
         gi: giVal,
         giLevel,
         gl: glVal,
@@ -142,7 +147,12 @@ export async function fetchNotionRecipes() {
   if (!token || !recipesDbId) return null;
 
   try {
-    const response = await fetch(`/notion-api/v1/databases/${recipesDbId}/query`, {
+    const endpoint = `/v1/databases/${recipesDbId}/query`;
+    const url = import.meta.env.PROD
+      ? `/api/proxy?endpoint=${encodeURIComponent(endpoint)}`
+      : `/notion-api${endpoint}`;
+
+    const response = await fetch(url, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -168,18 +178,22 @@ export async function fetchNotionRecipes() {
       const title = findVal(['食譜名稱', '名稱', 'title', 'name']) || `未命名食譜 ${index + 1}`;
       const englishCode = findVal(['英文代號', '英文', 'english', 'code']) || '';
 
+      // 對應本地食譜圖片 /images/recipes/
       let imageUrl = "https://images.unsplash.com/photo-1545231095-3f2847990176?w=600";
       if (englishCode) {
         const cleanCode = englishCode.trim().toLowerCase().replace(/\s+/g, '-');
         imageUrl = `/images/recipes/${cleanCode}.jpg`;
       }
 
+      // 健康訴求 (醒目標籤)
       const healthKey = keys.find(k => k.includes('健康訴求') || k.includes('訴求') || k.includes('功效'));
       const healthClaims = healthKey ? getMultiSelectArray(props[healthKey]) : [];
 
+      // 適用對象
       const targetKey = keys.find(k => k.includes('適用對象') || k.includes('對象') || k.includes('target'));
       const target = targetKey ? getMultiSelectArray(props[targetKey]) : ['全齡毛孩'];
 
+      // 關聯食材 ID 陣列 (供購物籃智慧配對)
       const relationKey = keys.find(k => props[k]?.type === 'relation');
       const relatedIngredientIds = relationKey ? props[relationKey].relation.map(r => r.id) : [];
 
@@ -194,9 +208,7 @@ export async function fetchNotionRecipes() {
         relatedIngredientIds,
         ingredientsList: findVal(['食材份量清單', '份量', '食材']) || '',
         coDiningTip: findVal(['分鍋', '小撇步', 'tip']) || '起鍋前先盛出無調味寵物份量，人類份量再依喜好調味。',
-        steps: findVal(['烹調步驟', '步驟', 'step']) || '',
-        dogSpecialNeeds: findVal(['狗狗特殊營養需求', '狗狗特殊', 'dogSpecial']) || '',
-        catSpecialNeeds: findVal(['貓貓特殊營養需求', '貓貓特殊', 'catSpecial']) || ''
+        steps: findVal(['烹調步驟', '步驟', 'step']) || ''
       };
     });
   } catch (error) {
