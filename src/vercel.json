@@ -1,8 +1,8 @@
 {
     "rewrites": [
         {
-            "source": "/notion-api/(.*)",
-            "destination": "/api/notion"
+            "source": "/notion-api/:path*",
+            "destination": "/api/notion/:path*"
         },
         {
             "source": "/(.*)",

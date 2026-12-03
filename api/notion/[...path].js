@@ -1,8 +1,9 @@
-// api/notion.js
+// api/notion/[...path].js
 export default async function handler(req, res) {
-    // 取得 /notion-api/ 後面的實際 Notion API 路徑
-    const targetPath = req.url.replace(/^\/notion-api/, '');
-    const notionUrl = `https://api.notion.com${targetPath}`;
+    // 取得動態路徑陣列並組合成完整的 Notion API 路徑
+    const { path } = req.query;
+    const targetPath = Array.isArray(path) ? path.join('/') : path;
+    const notionUrl = `https://api.notion.com/${targetPath}`;
 
     try {
         const response = await fetch(notionUrl, {
