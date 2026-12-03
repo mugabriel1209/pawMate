@@ -65,14 +65,15 @@ export async function fetchNotionIngredients() {
       };
 
       const catKey = keys.find(k => k === '食材分類' || k.toLowerCase() === 'category') || keys.find(k => k.includes('食材分類'));
-      const categoryName = catKey ? getPropText(props[catKey]) : '其他類';
+      const categoryName = catKey ? getPropText(props[catKey]) : '未填寫';
 
       const funcKey = keys.find(k => k.includes('功能分類') || k.includes('功能') || k.includes('保健') || k.toLowerCase().includes('function'));
-      const functionCategory = funcKey ? getPropText(props[funcKey]) : '一般保養';
+      const functionCategory = funcKey ? getPropText(props[funcKey]) : '未填寫';
 
       const name = findVal(['食材名稱', '名稱', 'name']) || `未命名食材 ${index + 1}`;
       const englishName = findVal(['英文', 'english', 'eng']) || '';
 
+      // 保留原本的本地圖片路徑對應
       let imageUrl = "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300";
       if (englishName) {
         const cleanEngName = englishName.trim().toLowerCase().replace(/\s+/g, '-');
@@ -117,12 +118,12 @@ export async function fetchNotionIngredients() {
         id: page.id || String(index + 1),
         name,
         englishName,
-        category: categoryName || '其他類',
-        functionCategory: functionCategory || '一般保養',
-        dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '適量',
-        catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '適量',
-        qi: findVal(['四氣', '性味', '屬性', 'qi']) || '平性',
-        flavor: findVal(['五味', '味道', 'flavor']) || '甘',
+        category: categoryName || '未填寫',
+        functionCategory: functionCategory || '未填寫',
+        dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '未填寫',
+        catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '未填寫',
+        qi: findVal(['四氣', '性味', '屬性', 'qi']) || '未填寫',
+        flavor: findVal(['五味', '味道', 'flavor']) || '未填寫',
         gi: giVal,
         giLevel,
         gl: glVal,
@@ -178,6 +179,7 @@ export async function fetchNotionRecipes() {
       const title = findVal(['食譜名稱', '名稱', 'title', 'name']) || `未命名食譜 ${index + 1}`;
       const englishCode = findVal(['英文代號', '英文', 'english', 'code']) || '';
 
+      // 保留原本的本地食譜圖片路徑對應
       let imageUrl = "https://images.unsplash.com/photo-1545231095-3f2847990176?w=600";
       if (englishCode) {
         const cleanCode = englishCode.trim().toLowerCase().replace(/\s+/g, '-');
@@ -207,10 +209,7 @@ export async function fetchNotionRecipes() {
         relatedIngredientIds,
         ingredientsList: findVal(['食材份量清單', '份量', '食材']) || '',
         coDiningTip: findVal(['分鍋', '小撇步', 'tip']) || '起鍋前先盛出無調味寵物份量，人類份量再依喜好調味。',
-        steps: findVal(['烹調步驟', '步驟', 'step']) || '',
-        // 新增的犬貓特殊營養需求欄位
-        dogSpecialNeeds: findVal(['狗狗特殊營養需求', '狗狗特殊', 'dogSpecial']) || '',
-        catSpecialNeeds: findVal(['貓貓特殊營養需求', '貓貓特殊', 'catSpecial']) || ''
+        steps: findVal(['烹調步驟', '步驟', 'step']) || ''
       };
     });
   } catch (error) {
