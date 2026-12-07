@@ -1,12 +1,12 @@
 {
-    "rewrites": [
-        {
-            "source": "/notion-api/:path*",
-            "destination": "/api/notion/:path*"
-        },
-        {
-            "source": "/(.*)",
-            "destination": "/index.html"
-        }
-    ]
+  "rewrites": [
+    {
+      "source": "/notion-api/:path*",
+      "destination": "/api/notion/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
 }
