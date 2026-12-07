@@ -67,8 +67,8 @@ export async function fetchNotionIngredients() {
       const catKey = keys.find(k => k === '食材分類' || k.toLowerCase() === 'category') || keys.find(k => k.includes('食材分類'));
       const categoryName = catKey ? getPropText(props[catKey]) : '其他類';
 
+      // 功能分類 (支援 Notion multi_select 多重選單)
       const funcKey = keys.find(k => k.includes('功能分類') || k.includes('功能') || k.includes('保健') || k.toLowerCase().includes('function'));
-      // 讓 functionCategory 變成陣列（如果有多個標籤就全抓出來，沒有就預設 ['一般保養']）
       const functionCategories = (funcKey && props[funcKey]?.type === 'multi_select')
         ? props[funcKey].multi_select.map(s => s.name)
         : (funcKey && getPropText(props[funcKey]) ? [getPropText(props[funcKey])] : ['一般保養']);
@@ -121,7 +121,8 @@ export async function fetchNotionIngredients() {
         name,
         englishName,
         category: categoryName || '其他類',
-        functionCategory: functionCategory || '一般保養',
+        functionCategories: functionCategories.length > 0 ? functionCategories : ['一般保養'],
+        functionCategory: functionCategories[0] || '一般保養', // 相容單一字串
         dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '適量',
         catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '適量',
         qi: findVal(['四氣', '性味', '屬性', 'qi']) || '平性',
@@ -204,14 +205,13 @@ export async function fetchNotionRecipes() {
         title,
         englishCode,
         image: imageUrl,
-        category: findVal(['食譜分類', '分類', 'category']) || '主食類',
+        category: findVal(['食譜分類', '分類', 'category']) || '主실類',
         healthClaims,
         target,
         relatedIngredientIds,
         ingredientsList: findVal(['食材份量清單', '份量', '食材']) || '',
         coDiningTip: findVal(['分鍋', '小撇步', 'tip']) || '起鍋前先盛出無調味寵物份量，人類份量再依喜好調味。',
         steps: findVal(['烹調步驟', '步驟', 'step']) || '',
-        // 新增的犬貓特殊營養需求欄位
         dogSpecialNeeds: findVal(['狗狗特殊營養需求', '狗狗特殊', 'dogSpecial']) || '',
         catSpecialNeeds: findVal(['貓貓特殊營養需求', '貓貓特殊', 'catSpecial']) || ''
       };
