@@ -59,6 +59,7 @@ export default function RecipesPage({ basket, recipes }) {
                     <BookOpen className="w-4 h-4 text-amber-700" />
                     {isFiltering ? `符合所選食材的食譜 (${displayedRecipes.length})` : `人寵共食推薦食譜 (${displayedRecipes.length})`}
                 </h2>
+                {/*暫時把切換視角的地方隱藏
                 <button
                     onClick={() => setIsPro(!isPro)}
                     className={`text-[11px] px-2.5 py-1 rounded-full font-bold flex items-center gap-1 cursor-pointer transition-all ${isPro
@@ -66,7 +67,7 @@ export default function RecipesPage({ basket, recipes }) {
                             : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
                         }`}
                 >
-                {/*暫時把切換視角的地方隱藏
+                
                    {isPro ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
                     {isPro ? '目前：Pro 會員視角' : '目前：免費版視角'}
                 */}
@@ -138,7 +139,7 @@ export default function RecipesPage({ basket, recipes }) {
                                 )}
 
                                 {/* 人寵分鍋小撇步 */}
-                                <div className="bg-orange-50 border border-orange-100 p-3 rounded-xl text-xs text-orange-900 space-y-1">
+                                <div className="bg-orange-50 border border-orange-100 p-3 rounded-xl text-xs text-orange-900 space-y-1 whitespace-pre-line">
                                     <p className="font-bold flex items-center gap-1 text-orange-800">
                                         👨‍🍳 人寵分鍋小撇步
                                     </p>
