@@ -66,166 +66,169 @@ export default function RecipesPage({ basket, recipes }) {
                             ? 'bg-amber-500 text-white shadow-xs'
                             : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
                         }`}
-                >
-                
-                   {isPro ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
-                    {isPro ? '目前：Pro 會員視角' : '目前：免費版視角'}
+                >                
+                {isPro ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                {isPro ? '目前：Pro 會員視角' : '目前：免費版視角'}
                 */}
-                </button>
-            </div>
-
-            {/* 若勾選食材後無符合食譜時的空狀態提示 */}
-            {displayedRecipes.length === 0 ? (
-                <div className="bg-white border border-gray-100 rounded-2xl p-8 text-center space-y-3 shadow-sm">
-                    <p className="text-sm font-bold text-gray-700">找不到包含這些食材的食譜</p>
-                    <p className="text-xs text-gray-400 leading-relaxed">
-                        目前食譜庫中尚未收錄使用所選食材的料理，你可以回食材庫調整勾選，或先瀏覽全部食譜。
-                    </p>
-                    {isFiltering && (
-                        <button
-                            onClick={() => setOnlyMatched(false)}
-                            className="bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs px-4 py-2 rounded-xl font-bold transition-all cursor-pointer"
-                        >
-                            顯示全部食譜 ({recipes.length})
-                        </button>
-                    )}
-                </div>
-            ) : (
-                displayedRecipes.map(recipe => {
-                    const hasSpecialNeeds = recipe.dogSpecialNeeds || recipe.catSpecialNeeds;
-
-                    return (
-                        <div key={recipe.id} className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
-                            {/* 圖片區塊 + 頂端醒目健康訴求徽章 */}
-                            <div className="relative">
-                                <img
-                                    src={recipe.image}
-                                    alt={recipe.title}
-                                    onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1545231095-3f2847990176?w=600"; }}
-                                    className="w-full h-44 object-cover bg-gray-100"
-                                />
-                                {recipe.healthClaims && recipe.healthClaims.length > 0 && (
-                                    <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                                        {recipe.healthClaims.map((claim, idx) => (
-                                            <span key={idx} className="text-xs bg-amber-600/95 text-white px-2.5 py-1 rounded-full font-bold shadow-sm backdrop-blur-xs">
-                                                {claim}
-                                            </span>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="p-4 space-y-3">
-                                <div className="flex justify-between items-start gap-2">
-                                    <h3 className="font-bold text-gray-900 text-base">{recipe.title}</h3>
-                                    <span className="text-[11px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded shrink-0">
-                                        {recipe.category}
-                                    </span>
-                                </div>
-
-                                {/* 適用對象（單行呈現） */}
-                                {recipe.target && recipe.target.length > 0 && (
-                                    <p className="text-xs text-amber-900/90 bg-amber-50/80 border border-amber-200/60 px-2.5 py-1 rounded-lg font-medium">
-                                        適用對象：{recipe.target.join('、')}
-                                    </p>
-                                )}
-
-                                {/* 食材份量清單 */}
-                                {recipe.ingredientsList && (
-                                    <div className="bg-gray-50 p-3 rounded-xl text-xs text-gray-700 space-y-1">
-                                        <p className="font-bold text-gray-800">🥗 基準食材份量：</p>
-                                        <p className="leading-relaxed">{recipe.ingredientsList}</p>
-                                    </div>
-                                )}
-
-                                {/* 人寵分鍋小撇步 */}
-                                <div className="bg-orange-50 border border-orange-100 p-3 rounded-xl text-xs text-orange-900 space-y-1">
-                                    <p className="font-bold flex items-center gap-1 text-orange-800">
-                                        👨‍🍳 人寵分鍋小撇步
-                                    </p>
-                                    <p className="text-gray-700 leading-relaxed whitespace-pre-line">{recipe.coDiningTip}</p>
-                                </div>
-
-                                {/* 🔒 Pro 會員專屬：犬貓特殊營養需求調整 */}
-                                {hasSpecialNeeds && (
-                                    <div className="border border-amber-300/80 bg-gradient-to-br from-amber-50/90 to-yellow-50/60 rounded-xl p-3 relative overflow-hidden">
-                                        <div className="flex items-center justify-between mb-2">
-                                            <span className="text-xs font-bold text-amber-900 flex items-center gap-1">
-                                                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                                                Pro 營養師進階客製調整
-                                            </span>
-                                            <span className="text-[10px] bg-amber-600 text-white px-2 py-0.5 rounded-full font-bold">
-                                                PRO 專屬
-                                            </span>
-                                        </div>
-
-                                        {isPro ? (
-                                            <div className="space-y-2.5 text-xs text-gray-700 whitespace-pre-line leading-relaxed">
-                                                {recipe.dogSpecialNeeds && (
-                                                    <div className="bg-white/80 p-2.5 rounded-lg border border-amber-200/50">
-                                                        <p className="font-bold text-amber-900 mb-1">🐶 狗狗特殊營養需求：</p>
-                                                        <p>{recipe.dogSpecialNeeds}</p>
-                                                    </div>
-                                                )}
-                                                {recipe.catSpecialNeeds && (
-                                                    <div className="bg-white/80 p-2.5 rounded-lg border border-amber-200/50">
-                                                        <p className="font-bold text-amber-900 mb-1">🐱 貓貓特殊營養需求：</p>
-                                                        <p>{recipe.catSpecialNeeds}</p>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ) : (
-                                            <div className="relative">
-                                                <div className="text-xs text-gray-500 blur-[4px] select-none pointer-events-none space-y-1.5 py-1">
-                                                    <p>🐶 狗狗特殊營養需求：針對老犬、過重犬或需控制血糖的食材替換比例與處理細節...</p>
-                                                    <p>🐱 貓貓特殊營養需求：減少澱粉蔬菜比例與主力蛋白質替換建議...</p>
-                                                </div>
-                                                <div className="absolute inset-0 flex items-center justify-center">
-                                                    <button
-                                                        onClick={() => navigate('/pro')}
-                                                        className="bg-amber-900 hover:bg-amber-800 text-white text-xs px-3.5 py-1.5 rounded-full font-bold shadow-md flex items-center gap-1.5 cursor-pointer transition-all"
-                                                    >
-                                                        <Lock className="w-3 h-3" />
-                                                        升級 Pro 解鎖犬貓特殊調整
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-
-                                {recipe.steps && (
-                                    <button
-                                        onClick={() => setSelectedRecipe(recipe)}
-                                        className="w-full bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs py-2 rounded-xl font-bold transition-all cursor-pointer"
-                                    >
-                                        查看詳細烹調步驟
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                    );
-                })
-            )}
-
-            {/* 烹調步驟彈窗 */}
-            {selectedRecipe && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl max-h-[85vh] overflow-y-auto">
-                        <div className="flex justify-between items-start">
-                            <h3 className="text-lg font-bold text-gray-900">{selectedRecipe.title}</h3>
-                            <button onClick={() => setSelectedRecipe(null)} className="text-gray-400 hover:text-gray-600 font-bold px-2 cursor-pointer">✕</button>
-                        </div>
-                        <div className="space-y-2 text-xs text-gray-700 whitespace-pre-line leading-relaxed">
-                            <p className="font-bold text-amber-900 text-sm">📝 詳細烹調步驟：</p>
-                            <p>{selectedRecipe.steps}</p>
-                        </div>
-                        <button onClick={() => setSelectedRecipe(null)} className="w-full bg-gray-900 text-white text-xs py-2.5 rounded-xl font-medium cursor-pointer">
-                            關閉視窗
-                        </button>
-                    </div>
-                </div>
-            )}
+            </button>
         </div>
+
+            {/* 若勾選食材後無符合食譜時的空狀態提示 */ }
+    {
+        displayedRecipes.length === 0 ? (
+            <div className="bg-white border border-gray-100 rounded-2xl p-8 text-center space-y-3 shadow-sm">
+                <p className="text-sm font-bold text-gray-700">找不到包含這些食材的食譜</p>
+                <p className="text-xs text-gray-400 leading-relaxed">
+                    目前食譜庫中尚未收錄使用所選食材的料理，你可以回食材庫調整勾選，或先瀏覽全部食譜。
+                </p>
+                {isFiltering && (
+                    <button
+                        onClick={() => setOnlyMatched(false)}
+                        className="bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs px-4 py-2 rounded-xl font-bold transition-all cursor-pointer"
+                    >
+                        顯示全部食譜 ({recipes.length})
+                    </button>
+                )}
+            </div>
+        ) : (
+            displayedRecipes.map(recipe => {
+                const hasSpecialNeeds = recipe.dogSpecialNeeds || recipe.catSpecialNeeds;
+
+                return (
+                    <div key={recipe.id} className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
+                        {/* 圖片區塊 + 頂端醒目健康訴求徽章 */}
+                        <div className="relative">
+                            <img
+                                src={recipe.image}
+                                alt={recipe.title}
+                                onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1545231095-3f2847990176?w=600"; }}
+                                className="w-full h-44 object-cover bg-gray-100"
+                            />
+                            {recipe.healthClaims && recipe.healthClaims.length > 0 && (
+                                <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                                    {recipe.healthClaims.map((claim, idx) => (
+                                        <span key={idx} className="text-xs bg-amber-600/95 text-white px-2.5 py-1 rounded-full font-bold shadow-sm backdrop-blur-xs">
+                                            {claim}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="p-4 space-y-3">
+                            <div className="flex justify-between items-start gap-2">
+                                <h3 className="font-bold text-gray-900 text-base">{recipe.title}</h3>
+                                <span className="text-[11px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded shrink-0">
+                                    {recipe.category}
+                                </span>
+                            </div>
+
+                            {/* 適用對象（單行呈現） */}
+                            {recipe.target && recipe.target.length > 0 && (
+                                <p className="text-xs text-amber-900/90 bg-amber-50/80 border border-amber-200/60 px-2.5 py-1 rounded-lg font-medium">
+                                    適用對象：{recipe.target.join('、')}
+                                </p>
+                            )}
+
+                            {/* 食材份量清單 */}
+                            {recipe.ingredientsList && (
+                                <div className="bg-gray-50 p-3 rounded-xl text-xs text-gray-700 space-y-1">
+                                    <p className="font-bold text-gray-800">🥗 基準食材份量：</p>
+                                    <p className="leading-relaxed">{recipe.ingredientsList}</p>
+                                </div>
+                            )}
+
+                            {/* 人寵分鍋小撇步 */}
+                            <div className="bg-orange-50 border border-orange-100 p-3 rounded-xl text-xs text-orange-900 space-y-1">
+                                <p className="font-bold flex items-center gap-1 text-orange-800">
+                                    👨‍🍳 人寵分鍋小撇步
+                                </p>
+                                <p className="text-gray-700 leading-relaxed whitespace-pre-line">{recipe.coDiningTip}</p>
+                            </div>
+
+                            {/* 🔒 Pro 會員專屬：犬貓特殊營養需求調整 */}
+                            {hasSpecialNeeds && (
+                                <div className="border border-amber-300/80 bg-gradient-to-br from-amber-50/90 to-yellow-50/60 rounded-xl p-3 relative overflow-hidden">
+                                    <div className="flex items-center justify-between mb-2">
+                                        <span className="text-xs font-bold text-amber-900 flex items-center gap-1">
+                                            <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                                            Pro 營養師進階客製調整
+                                        </span>
+                                        <span className="text-[10px] bg-amber-600 text-white px-2 py-0.5 rounded-full font-bold">
+                                            PRO 專屬
+                                        </span>
+                                    </div>
+
+                                    {isPro ? (
+                                        <div className="space-y-2.5 text-xs text-gray-700 whitespace-pre-line leading-relaxed">
+                                            {recipe.dogSpecialNeeds && (
+                                                <div className="bg-white/80 p-2.5 rounded-lg border border-amber-200/50">
+                                                    <p className="font-bold text-amber-900 mb-1">🐶 狗狗特殊營養需求：</p>
+                                                    <p>{recipe.dogSpecialNeeds}</p>
+                                                </div>
+                                            )}
+                                            {recipe.catSpecialNeeds && (
+                                                <div className="bg-white/80 p-2.5 rounded-lg border border-amber-200/50">
+                                                    <p className="font-bold text-amber-900 mb-1">🐱 貓貓特殊營養需求：</p>
+                                                    <p>{recipe.catSpecialNeeds}</p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <div className="relative">
+                                            <div className="text-xs text-gray-500 blur-[4px] select-none pointer-events-none space-y-1.5 py-1">
+                                                <p>🐶 狗狗特殊營養需求：針對老犬、過重犬或需控制血糖的食材替換比例與處理細節...</p>
+                                                <p>🐱 貓貓特殊營養需求：減少澱粉蔬菜比例與主力蛋白質替換建議...</p>
+                                            </div>
+                                            <div className="absolute inset-0 flex items-center justify-center">
+                                                <button
+                                                    onClick={() => navigate('/pro')}
+                                                    className="bg-amber-900 hover:bg-amber-800 text-white text-xs px-3.5 py-1.5 rounded-full font-bold shadow-md flex items-center gap-1.5 cursor-pointer transition-all"
+                                                >
+                                                    <Lock className="w-3 h-3" />
+                                                    升級 Pro 解鎖犬貓特殊調整
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {recipe.steps && (
+                                <button
+                                    onClick={() => setSelectedRecipe(recipe)}
+                                    className="w-full bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs py-2 rounded-xl font-bold transition-all cursor-pointer"
+                                >
+                                    查看詳細烹調步驟
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                );
+            })
+        )
+    }
+
+    {/* 烹調步驟彈窗 */ }
+    {
+        selectedRecipe && (
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl max-h-[85vh] overflow-y-auto">
+                    <div className="flex justify-between items-start">
+                        <h3 className="text-lg font-bold text-gray-900">{selectedRecipe.title}</h3>
+                        <button onClick={() => setSelectedRecipe(null)} className="text-gray-400 hover:text-gray-600 font-bold px-2 cursor-pointer">✕</button>
+                    </div>
+                    <div className="space-y-2 text-xs text-gray-700 whitespace-pre-line leading-relaxed">
+                        <p className="font-bold text-amber-900 text-sm">📝 詳細烹調步驟：</p>
+                        <p>{selectedRecipe.steps}</p>
+                    </div>
+                    <button onClick={() => setSelectedRecipe(null)} className="w-full bg-gray-900 text-white text-xs py-2.5 rounded-xl font-medium cursor-pointer">
+                        關閉視窗
+                    </button>
+                </div>
+            </div>
+        )
+    }
+        </div >
     );
 }
