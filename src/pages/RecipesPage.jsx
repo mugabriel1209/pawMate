@@ -138,12 +138,15 @@ export default function RecipesPage({ basket, recipes }) {
                                 </div>
                             )}
 
-                            {/* 人寵分鍋小撇步 */}
                             <div className="bg-orange-50 border border-orange-100 p-3 rounded-xl text-xs text-orange-900 space-y-1">
                                 <p className="font-bold flex items-center gap-1 text-orange-800">
                                     👨‍🍳 人寵分鍋小撇步
                                 </p>
-                                <p className="text-gray-700 leading-relaxed whitespace-pre-line">{recipe.coDiningTip}</p>
+                                <p className="text-gray-700 leading-relaxed whitespace-pre-line">
+                                    {recipe.coDiningTip
+                                        ? recipe.coDiningTip.replace(/([^\n])(\s*[2-9][、.．])/g, '$1\n$2')
+                                        : ''}
+                                </p>
                             </div>
 
                             {/* 🔒 Pro 會員專屬：犬貓特殊營養需求調整 */}
