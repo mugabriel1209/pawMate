@@ -15,7 +15,7 @@ export default function ProPage() {
                     解鎖完整中醫九大體質對應、微量元素、維生素分析、胺基酸平衡與精準熱量計算，為您的毛孩打造專屬的日常食療方針。
                 </p>
                 <button className="bg-white text-amber-900 text-xs px-4 py-2 rounded-xl font-bold shadow cursor-pointer hover:bg-amber-50 transition-all">
-                    立即升級 Pro 方案 ✨
+                     ✨ Pro方案即將開放 ✨ {/* 立即升級 Pro 方案 ✨ */}
                 </button>
             </div>
 

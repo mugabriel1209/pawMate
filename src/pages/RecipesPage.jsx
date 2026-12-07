@@ -66,8 +66,10 @@ export default function RecipesPage({ basket, recipes }) {
                             : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
                         }`}
                 >
-                    {isPro ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                {/*暫時把切換視角的地方隱藏
+                   {isPro ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
                     {isPro ? '目前：Pro 會員視角' : '目前：免費版視角'}
+                */}
                 </button>
             </div>
 
