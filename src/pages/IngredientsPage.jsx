@@ -236,14 +236,14 @@ export default function IngredientsPage({ ingredients, basket, toggleBasket }) {
                             <p className="font-bold text-gray-800">✨ 食材特色與營養功效：</p>
                             <p className="text-gray-600 leading-relaxed bg-gray-50 p-3 rounded-xl">{selectedItem.features}</p>
                         </div>
-
                         {/* 注意事項 */}
                         <div className="space-y-1 text-xs">
                             <p className="font-bold text-amber-900 flex items-center gap-1">
                                 <AlertTriangle className="w-3.5 h-3.5 text-amber-600" /> 營養師餵食提醒：
                             </p>
-                            <p className="text-gray-600 leading-relaxed bg-amber-50/60 border border-amber-100 p-3 rounded-xl">
-                                {selectedItem.notice}
+                            <p className="text-gray-600 leading-relaxed bg-amber-50/60 border border-amber-100 p-3 rounded-xl whitespace-pre-line">
+      
+                          {selectedItem.notice}
                             </p>
                         </div>
 
