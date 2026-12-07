@@ -68,7 +68,10 @@ export async function fetchNotionIngredients() {
       const categoryName = catKey ? getPropText(props[catKey]) : '其他類';
 
       const funcKey = keys.find(k => k.includes('功能分類') || k.includes('功能') || k.includes('保健') || k.toLowerCase().includes('function'));
-      const functionCategory = funcKey ? getPropText(props[funcKey]) : '一般保養';
+      // 讓 functionCategory 變成陣列（如果有多個標籤就全抓出來，沒有就預設 ['一般保養']）
+      const functionCategories = (funcKey && props[funcKey]?.type === 'multi_select')
+        ? props[funcKey].multi_select.map(s => s.name)
+        : (funcKey && getPropText(props[funcKey]) ? [getPropText(props[funcKey])] : ['一般保養']);
 
       const name = findVal(['食材名稱', '名稱', 'name']) || `未命名食材 ${index + 1}`;
       const englishName = findVal(['英文', 'english', 'eng']) || '';
