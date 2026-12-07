@@ -73,8 +73,8 @@ export default function IngredientsPage({ ingredients, basket, toggleBasket }) {
                 <button
                     onClick={() => handleModeChange('category')}
                     className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${filterMode === 'category'
-                            ? 'bg-white text-amber-900 shadow-xs'
-                            : 'text-gray-500 hover:text-gray-700'
+                        ? 'bg-white text-amber-900 shadow-xs'
+                        : 'text-gray-500 hover:text-gray-700'
                         }`}
                 >
                     <Layers className="w-3.5 h-3.5 text-amber-700" />
@@ -84,8 +84,8 @@ export default function IngredientsPage({ ingredients, basket, toggleBasket }) {
                 <button
                     onClick={() => handleModeChange('function')}
                     className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${filterMode === 'function'
-                            ? 'bg-white text-amber-900 shadow-xs'
-                            : 'text-gray-500 hover:text-gray-700'
+                        ? 'bg-white text-amber-900 shadow-xs'
+                        : 'text-gray-500 hover:text-gray-700'
                         }`}
                 >
                     <HeartPulse className="w-3.5 h-3.5 text-orange-500" />
@@ -141,8 +141,8 @@ export default function IngredientsPage({ ingredients, basket, toggleBasket }) {
                                         toggleBasket(item);
                                     }}
                                     className={`w-7 h-7 rounded-xl flex items-center justify-center transition-all cursor-pointer ${isSelected
-                                            ? 'bg-amber-600 text-white shadow-sm'
-                                            : 'bg-white border border-gray-200 text-gray-400 hover:text-amber-600'
+                                        ? 'bg-amber-600 text-white shadow-sm'
+                                        : 'bg-white border border-gray-200 text-gray-400 hover:text-amber-600'
                                         }`}
                                     title={isSelected ? "從購物籃移除" : "加入購物籃"}
                                 >
@@ -169,10 +169,20 @@ export default function IngredientsPage({ ingredients, basket, toggleBasket }) {
 
                                 {/* 狗貓適用狀態 */}
                                 <div className="flex gap-1 text-[10px]">
-                                    <span className={`px-1.5 py-0.5 rounded font-medium ${item.dogSafe.includes('不宜') || item.dogSafe.includes('忌') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-700'}`}>
+                                    <span className={`px-1.5 py-0.5 rounded font-medium ${item.dogSafe.includes('安全')
+                                            ? 'bg-emerald-50 text-emerald-700'
+                                            : item.dogSafe.includes('注意')
+                                                ? 'bg-amber-100 text-amber-800'
+                                                : 'bg-red-50 text-red-600'
+                                        }`}>
                                         狗: {item.dogSafe}
                                     </span>
-                                    <span className={`px-1.5 py-0.5 rounded font-medium ${item.catSafe.includes('不宜') || item.catSafe.includes('忌') ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-700'}`}>
+                                    <span className={`px-1.5 py-0.5 rounded font-medium ${item.catSafe.includes('安全')
+                                            ? 'bg-emerald-50 text-emerald-700'
+                                            : item.catSafe.includes('注意')
+                                                ? 'bg-amber-100 text-amber-800'
+                                                : 'bg-red-50 text-red-600'
+                                        }`}>
                                         貓: {item.catSafe}
                                     </span>
                                 </div>
@@ -243,8 +253,8 @@ export default function IngredientsPage({ ingredients, basket, toggleBasket }) {
                                 toggleBasket(selectedItem);
                             }}
                             className={`w-full py-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${basket.some(b => b.id === selectedItem.id)
-                                    ? 'bg-red-50 text-red-600 hover:bg-red-100'
-                                    : 'bg-amber-600 text-white hover:bg-amber-700 shadow-md'
+                                ? 'bg-red-50 text-red-600 hover:bg-red-100'
+                                : 'bg-amber-600 text-white hover:bg-amber-700 shadow-md'
                                 }`}
                         >
                             <ShoppingBag className="w-4 h-4" />
