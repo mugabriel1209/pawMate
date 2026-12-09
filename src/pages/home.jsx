@@ -99,7 +99,7 @@ export default function Home() {
                         )}
                         {!isLoadingNotion && isSynced && (
                             <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium whitespace-nowrap shrink-0 text-[10px]">
-                                ● Notion 已同步
+                                ● 資料庫已同步
                             </span>
                         )}
                     </div>

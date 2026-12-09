@@ -92,7 +92,7 @@ export default function RecipesPage({ basket, recipes = [] }) {
                 <div className="bg-white border border-gray-100 rounded-2xl p-8 text-center space-y-3 shadow-sm">
                     <p className="text-sm font-bold text-gray-700">找不到包含這些食材的食譜</p>
                     <p className="text-xs text-gray-400 leading-relaxed">
-                        目前食譜庫中尚未收錄使用所選食材的料理，你可以回食材庫調整勾選，或先瀏覽全部食譜。
+                        食譜主廚 Gabriel 正在研發中！歡迎留言許願，可以回食材庫調整勾選，或先瀏覽全部食譜。
                     </p>
                     {isFiltering && (
                         <button
