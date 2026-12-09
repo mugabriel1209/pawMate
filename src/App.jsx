@@ -56,7 +56,7 @@ export default function App() {
             <h1 className="text-base font-bold text-amber-900 flex items-center gap-1.5">
               🐾 毛孩食伴
               <span className="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">
-                PawMate PWA
+                PawMate
               </span>
             </h1>
 
@@ -68,7 +68,7 @@ export default function App() {
               )}
               {!isLoadingNotion && isSynced && (
                 <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium text-[10px]">
-                  ● Notion 已同步
+                  ● 資料庫已同步
                 </span>
               )}
             </div>
@@ -100,9 +100,9 @@ export default function App() {
 
         <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 py-2 px-6 z-30 shadow-lg">
           <div className="max-w-md mx-auto flex justify-around items-center">
-            <NavLink to="/" icon={<Utensils className="w-5 h-5" />} label="食材資料庫" />
+            <NavLink to="/" icon={<Utensils className="w-5 h-5" />} label="食材專區" />
             <NavLink to="/recipes" icon={<BookOpen className="w-5 h-5" />} label="共食食譜" badge={matchedRecipesCount} />
-            <NavLink to="/pro" icon={<Sparkles className="w-5 h-5" />} label="Pro 專區" />
+            <NavLink to="/pro" icon={<Sparkles className="w-5 h-5" />} label="Pro專區" />
           </div>
         </nav>
       </div>
