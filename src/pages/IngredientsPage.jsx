@@ -6,10 +6,11 @@ import {
     Check,
     ShoppingBag,
     BookOpen,
-    X
+    X,
+    RotateCcw
 } from 'lucide-react';
 
-const CATEGORIES = ['全部', '肉類', '海鮮', '蔬菜', '根莖', '辛香料', '其他類'];
+const DEFAULT_CATEGORIES = ['肉類', '海鮮', '蔬菜', '根莖', '辛香料', '其他類'];
 
 function getSafetyBadge(value) {
     const text = String(value || '');
@@ -26,6 +27,7 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
     const navigate = useNavigate();
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('全部');
+    const [selectedFunction, setSelectedFunction] = useState('全部');
     const [selectedIngredient, setSelectedIngredient] = useState(null);
 
     const safeBasket = Array.isArray(basket) ? basket : [];
@@ -33,6 +35,31 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
     const safeRecipes = Array.isArray(recipes) ? recipes : [];
 
     const basketIds = useMemo(() => new Set(safeBasket.map((item) => item.id)), [safeBasket]);
+
+    // 動態彙整 Notion 的「食材分類」選項
+    const categoryOptions = useMemo(() => {
+        const set = new Set(DEFAULT_CATEGORIES);
+        safeIngredients.forEach((item) => {
+            if (item?.category) set.add(String(item.category).trim());
+        });
+        return ['全部', ...Array.from(set)];
+    }, [safeIngredients]);
+
+    // 動態彙整 Notion 的「功能分類（功效）」選項
+    const functionOptions = useMemo(() => {
+        const set = new Set();
+        safeIngredients.forEach((item) => {
+            if (Array.isArray(item?.functionCategories)) {
+                item.functionCategories.forEach((fn) => {
+                    if (fn) set.add(String(fn).trim());
+                });
+            }
+            if (item?.functionCategory) {
+                set.add(String(item.functionCategory).trim());
+            }
+        });
+        return ['全部', ...Array.from(set)];
+    }, [safeIngredients]);
 
     const matchedCount = useMemo(() => {
         if (!safeBasket.length || !safeRecipes.length) return 0;
@@ -50,13 +77,22 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                 (selectedCategory === '辛香料' &&
                     (item.category?.includes('辛') || item.category?.includes('香料')));
 
+            const itemFunctions = [
+                ...(Array.isArray(item.functionCategories) ? item.functionCategories : []),
+                ...(item.functionCategory ? [item.functionCategory] : [])
+            ].map((s) => String(s).trim());
+
+            const matchFunction =
+                selectedFunction === '全部' || itemFunctions.includes(selectedFunction);
+
             const matchText =
                 !q ||
                 item.name?.toLowerCase().includes(q) ||
                 item.englishName?.toLowerCase().includes(q) ||
-                item.features?.toLowerCase().includes(q);
+                item.features?.toLowerCase().includes(q) ||
+                itemFunctions.some((fn) => fn.toLowerCase().includes(q));
 
-            return matchCategory && matchText;
+            return matchCategory && matchFunction && matchText;
         });
 
         // 已勾選食材排在最前面，其餘維持原本順序
@@ -65,7 +101,16 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
             const bSel = basketIds.has(b.id) ? 0 : 1;
             return aSel - bSel;
         });
-    }, [safeIngredients, searchTerm, selectedCategory, basketIds]);
+    }, [safeIngredients, searchTerm, selectedCategory, selectedFunction, basketIds]);
+
+    const hasActiveFilter =
+        selectedCategory !== '全部' || selectedFunction !== '全部' || searchTerm.trim() !== '';
+
+    const resetFilters = () => {
+        setSearchTerm('');
+        setSelectedCategory('全部');
+        setSelectedFunction('全部');
+    };
 
     const toggleBasket = (item) => {
         if (typeof setBasket !== 'function') {
@@ -135,7 +180,7 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                 )}
             </div>
 
-            {/* 2. 搜尋與分類列 */}
+            {/* 2. 搜尋 ＋ 雙下拉選單（食材分類 / 功效功能分類） */}
             <div className="bg-white border border-amber-200/80 rounded-2xl p-3.5 space-y-3 shadow-xs">
                 <div className="relative">
                     <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -148,35 +193,65 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                     />
                 </div>
 
-                <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-                    {CATEGORIES.map((cat) => {
-                        const active = selectedCategory === cat;
-                        return (
-                            <button
-                                key={cat}
-                                type="button"
-                                onClick={() => setSelectedCategory(cat)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-all ${
-                                    active
-                                        ? 'bg-amber-700 text-white shadow-xs'
-                                        : 'bg-amber-50 text-amber-900 hover:bg-amber-100'
-                                }`}
-                            >
-                                {cat}
-                            </button>
-                        );
-                    })}
+                <div className="grid grid-cols-2 gap-2">
+                    <label className="space-y-1">
+                        <span className="block text-[11px] font-bold text-amber-900">食材分類</span>
+                        <select
+                            value={selectedCategory}
+                            onChange={(e) => setSelectedCategory(e.target.value)}
+                            className="w-full text-xs bg-[#FDFBF7] border border-amber-200/80 rounded-xl px-2.5 py-2 text-gray-800 font-medium focus:outline-none focus:border-amber-500 cursor-pointer"
+                        >
+                            {categoryOptions.map((cat) => (
+                                <option key={cat} value={cat}>
+                                    {cat === '全部' ? '全部分類' : cat}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+
+                    <label className="space-y-1">
+                        <span className="block text-[11px] font-bold text-amber-900">功效（功能分類）</span>
+                        <select
+                            value={selectedFunction}
+                            onChange={(e) => setSelectedFunction(e.target.value)}
+                            className="w-full text-xs bg-[#FDFBF7] border border-amber-200/80 rounded-xl px-2.5 py-2 text-gray-800 font-medium focus:outline-none focus:border-amber-500 cursor-pointer"
+                        >
+                            {functionOptions.map((fn) => (
+                                <option key={fn} value={fn}>
+                                    {fn === '全部' ? '全部功效' : fn}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
                 </div>
 
-                <div className="text-[11px] text-gray-500">
-                    共 {filteredIngredients.length} 項食材
+                <div className="flex items-center justify-between text-[11px] text-gray-500">
+                    <span>共 {filteredIngredients.length} 項食材</span>
+                    {hasActiveFilter && (
+                        <button
+                            type="button"
+                            onClick={resetFilters}
+                            className="text-amber-800 font-bold flex items-center gap-1 hover:underline cursor-pointer"
+                        >
+                            <RotateCcw className="w-3 h-3" /> 重置篩選
+                        </button>
+                    )}
                 </div>
             </div>
 
             {/* 3. 食材列表 */}
             {filteredIngredients.length === 0 ? (
-                <div className="bg-white border border-gray-100 rounded-2xl p-8 text-center text-xs text-gray-400">
-                    找不到符合條件的食材，試試切換分類或清除搜尋關鍵字。
+                <div className="bg-white border border-gray-100 rounded-2xl p-8 text-center space-y-2.5">
+                    <p className="text-xs font-bold text-gray-600">找不到符合條件的食材</p>
+                    {hasActiveFilter && (
+                        <button
+                            type="button"
+                            onClick={resetFilters}
+                            className="bg-amber-100 text-amber-900 text-xs px-3.5 py-1.5 rounded-xl font-bold cursor-pointer"
+                        >
+                            重置篩選條件
+                        </button>
+                    )}
                 </div>
             ) : (
                 <div className="space-y-3">
@@ -184,6 +259,9 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                         const isSelected = basketIds.has(item.id);
                         const dogBadge = getSafetyBadge(item.dogSafe);
                         const catBadge = getSafetyBadge(item.catSafe);
+                        const itemFunctions = Array.isArray(item.functionCategories)
+                            ? item.functionCategories
+                            : [];
 
                         return (
                             <div
@@ -241,6 +319,19 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                                                 </span>
                                             )}
                                         </div>
+
+                                        {itemFunctions.length > 0 && (
+                                            <div className="flex flex-wrap gap-1 pt-0.5">
+                                                {itemFunctions.map((fn, idx) => (
+                                                    <span
+                                                        key={`${item.id}-fn-${idx}`}
+                                                        className="text-[10px] bg-amber-50 text-amber-900 border border-amber-200/70 px-1.5 py-0.5 rounded-md"
+                                                    >
+                                                        {fn}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 
@@ -293,6 +384,20 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
+
+                        {Array.isArray(selectedIngredient.functionCategories) &&
+                            selectedIngredient.functionCategories.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {selectedIngredient.functionCategories.map((fn, idx) => (
+                                        <span
+                                            key={idx}
+                                            className="text-[11px] bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full font-bold"
+                                        >
+                                            ✨ {fn}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
 
                         <div className="grid grid-cols-2 gap-2 text-xs">
                             <div className="bg-amber-50 rounded-xl p-2.5">
