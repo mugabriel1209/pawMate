@@ -115,7 +115,7 @@ function AppLayout({
           }
         >
           <ShieldCheck className="w-4 h-4 mb-0.5" />
-          食材安全庫
+          食材庫
         </NavLink>
 
         <NavLink
