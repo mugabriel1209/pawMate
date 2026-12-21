@@ -1,6 +1,6 @@
 // src/App.jsx
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, NavLink, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, NavLink } from 'react-router-dom';
 import { Utensils, ShieldCheck, CalendarCheck, PawPrint } from 'lucide-react';
 import { fetchIngredients, fetchRecipes } from './services/notionService';
 
@@ -50,6 +50,8 @@ function AppLayout({
               element={
                 <HomePage
                   recipes={recipes}
+                  basket={basket}
+                  setBasket={setBasket}
                   isPro={isPro}
                   petProfile={petProfile}
                   weeklyPlan={weeklyPlan}
@@ -62,6 +64,7 @@ function AppLayout({
               element={
                 <IngredientsPage
                   ingredients={ingredients}
+                  recipes={recipes}
                   basket={basket}
                   setBasket={setBasket}
                 />
@@ -157,14 +160,14 @@ export default function App() {
   const [isPro, setIsPro] = useState(false);
   const [petProfile, setPetProfile] = useState({
     name: 'Gabriel',
-    species: 'cat', // 'dog' | 'cat'
+    species: 'cat',
     weight: 4.5,
     activityFactor: 1.2,
     allergies: '無',
     autoPortion: true
   });
 
-  // 本週排程（預設星期一、三、五）
+  // 本週排程
   const [weeklyPlan, setWeeklyPlan] = useState({
     週一: null,
     週二: null,

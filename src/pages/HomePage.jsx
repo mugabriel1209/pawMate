@@ -1,26 +1,60 @@
 // src/pages/HomePage.jsx
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sparkles, Clock, Refrigerator, HeartPulse, Lock, ChevronRight, CalendarPlus } from 'lucide-react';
+import {
+    Sparkles,
+    Clock,
+    Refrigerator,
+    HeartPulse,
+    Lock,
+    ChevronRight,
+    CalendarPlus,
+    Filter,
+    ShoppingBag
+} from 'lucide-react';
 
-export default function HomePage({ recipes = [], isPro, petProfile, weeklyPlan, setWeeklyPlan }) {
+export default function HomePage({
+    recipes = [],
+    basket = [],
+    setBasket,
+    isPro,
+    petProfile,
+    weeklyPlan,
+    setWeeklyPlan
+}) {
     const navigate = useNavigate();
     const [activeScene, setActiveScene] = useState('all'); // 'all' | 'quick' | 'fridge' | 'gut'
+    const [filterByBasket, setFilterByBasket] = useState(true);
     const [selectedRecipe, setSelectedRecipe] = useState(null);
 
-    // 計算毛孩每日建議熱量 (RER * 係數)
-    const dailyKcal = Math.round(70 * Math.pow(Number(petProfile.weight) || 4, 0.75) * (petProfile.activityFactor || 1.2));
+    const basketIds = useMemo(() => new Set(basket.map((item) => item.id)), [basket]);
+    const isBasketFiltering = filterByBasket && basket.length > 0;
 
-    // 情境篩選邏輯
-    const filteredRecipes = recipes.filter((r) => {
-        if (activeScene === 'quick') {
-            return r.category?.includes('快煮') || r.steps?.length < 180;
-        }
-        if (activeScene === 'gut') {
-            return r.healthClaims?.some((c) => c.includes('腸胃') || c.includes('補水') || c.includes('術後'));
-        }
-        return true;
-    });
+    // 計算毛孩每日建議熱量 (RER * 係數)
+    const dailyKcal = Math.round(
+        70 * Math.pow(Number(petProfile.weight) || 4, 0.75) * (petProfile.activityFactor || 1.2)
+    );
+
+    // 情境 ＋ 購物籃食材連動篩選
+    const filteredRecipes = useMemo(() => {
+        return recipes.filter((r) => {
+            if (activeScene === 'quick') {
+                const isQuick = r.category?.includes('快煮') || (r.steps && r.steps.length < 180);
+                if (!isQuick) return false;
+            }
+            if (activeScene === 'gut') {
+                const isGut = r.healthClaims?.some(
+                    (c) => c.includes('腸胃') || c.includes('補水') || c.includes('術後')
+                );
+                if (!isGut) return false;
+            }
+            if (isBasketFiltering) {
+                const relatedIds = r.relatedIngredientIds || [];
+                return relatedIds.some((id) => basketIds.has(id));
+            }
+            return true;
+        });
+    }, [recipes, activeScene, isBasketFiltering, basketIds]);
 
     const handleSceneClick = (scene) => {
         if (scene === 'fridge' && !isPro) {
@@ -79,16 +113,63 @@ export default function HomePage({ recipes = [], isPro, petProfile, weeklyPlan, 
                 </button>
             )}
 
+            {/* 購物籃連動篩選條 */}
+            {basket.length > 0 && (
+                <div className="bg-white border border-amber-200 p-3.5 rounded-2xl shadow-xs space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-amber-950">
+                            <ShoppingBag className="w-4 h-4 text-amber-700" />
+                            <span>已選食材 ({basket.length})</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => setFilterByBasket((prev) => !prev)}
+                                className={`text-[11px] px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 cursor-pointer transition-all ${
+                                    filterByBasket
+                                        ? 'bg-amber-700 text-white'
+                                        : 'bg-amber-50 text-amber-900 hover:bg-amber-100'
+                                }`}
+                            >
+                                <Filter className="w-3 h-3" />
+                                {filterByBasket ? '依購物籃篩選中' : '依購物籃篩選'}
+                            </button>
+                            {setBasket && (
+                                <button
+                                    type="button"
+                                    onClick={() => setBasket([])}
+                                    className="text-[11px] text-gray-400 hover:text-gray-700 px-1.5 cursor-pointer"
+                                >
+                                    清空
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                        {basket.map((item) => (
+                            <span
+                                key={item.id}
+                                className="text-[11px] bg-amber-100/90 text-amber-900 px-2 py-0.5 rounded-md font-medium"
+                            >
+                                {item.name}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+            )}
+
             {/* 2. 情境快捷入口 */}
             <div className="space-y-2">
                 <h2 className="text-xs font-bold text-gray-500 px-0.5">今天想怎麼煮？</h2>
                 <div className="grid grid-cols-3 gap-2">
                     <button
                         onClick={() => handleSceneClick('quick')}
-                        className={`p-3 rounded-2xl border text-left space-y-1.5 transition-all cursor-pointer ${activeScene === 'quick'
+                        className={`p-3 rounded-2xl border text-left space-y-1.5 transition-all cursor-pointer ${
+                            activeScene === 'quick'
                                 ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
                                 : 'bg-white border-amber-100 text-gray-800 hover:border-amber-300'
-                            }`}
+                        }`}
                     >
                         <Clock className={`w-4 h-4 ${activeScene === 'quick' ? 'text-white' : 'text-amber-600'}`} />
                         <p className="text-xs font-bold leading-tight">15分鐘快煮</p>
@@ -96,29 +177,37 @@ export default function HomePage({ recipes = [], isPro, petProfile, weeklyPlan, 
 
                     <button
                         onClick={() => handleSceneClick('fridge')}
-                        className={`p-3 rounded-2xl border text-left space-y-1.5 transition-all cursor-pointer relative ${activeScene === 'fridge'
+                        className={`p-3 rounded-2xl border text-left space-y-1.5 transition-all cursor-pointer relative ${
+                            activeScene === 'fridge'
                                 ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
                                 : 'bg-white border-amber-100 text-gray-800 hover:border-amber-300'
-                            }`}
+                        }`}
                     >
                         <div className="flex items-center justify-between">
-                            <Refrigerator className={`w-4 h-4 ${activeScene === 'fridge' ? 'text-white' : 'text-amber-600'}`} />
+                            <Refrigerator
+                                className={`w-4 h-4 ${activeScene === 'fridge' ? 'text-white' : 'text-amber-600'}`}
+                            />
                             {!isPro && <Lock className="w-3 h-3 text-amber-600" />}
                         </div>
                         <p className="text-xs font-bold leading-tight">
                             冰箱剩食配對
-                            {!isPro && <span className="block text-[9px] text-amber-700 font-extrabold mt-0.5">[PRO]</span>}
+                            {!isPro && (
+                                <span className="block text-[9px] text-amber-700 font-extrabold mt-0.5">[PRO]</span>
+                            )}
                         </p>
                     </button>
 
                     <button
                         onClick={() => handleSceneClick('gut')}
-                        className={`p-3 rounded-2xl border text-left space-y-1.5 transition-all cursor-pointer ${activeScene === 'gut'
+                        className={`p-3 rounded-2xl border text-left space-y-1.5 transition-all cursor-pointer ${
+                            activeScene === 'gut'
                                 ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
                                 : 'bg-white border-amber-100 text-gray-800 hover:border-amber-300'
-                            }`}
+                        }`}
                     >
-                        <HeartPulse className={`w-4 h-4 ${activeScene === 'gut' ? 'text-white' : 'text-amber-600'}`} />
+                        <HeartPulse
+                            className={`w-4 h-4 ${activeScene === 'gut' ? 'text-white' : 'text-amber-600'}`}
+                        />
                         <p className="text-xs font-bold leading-tight">腸胃溫和食譜</p>
                     </button>
                 </div>
@@ -136,11 +225,17 @@ export default function HomePage({ recipes = [], isPro, petProfile, weeklyPlan, 
             <div className="space-y-3">
                 <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold text-gray-800">
-                        🍲 今日推薦「一鍋兩吃」食譜 ({filteredRecipes.length})
+                        {isBasketFiltering
+                            ? `符合購物籃食材的共食食譜 (${filteredRecipes.length})`
+                            : `🍲 今日推薦「一鍋兩吃」食譜 (${filteredRecipes.length})`}
                     </h2>
-                    {activeScene !== 'all' && (
+                    {(activeScene !== 'all' || isBasketFiltering) && (
                         <button
-                            onClick={() => setActiveScene('all')}
+                            type="button"
+                            onClick={() => {
+                                setActiveScene('all');
+                                setFilterByBasket(false);
+                            }}
                             className="text-xs text-amber-700 font-bold cursor-pointer"
                         >
                             顯示全部
@@ -148,77 +243,111 @@ export default function HomePage({ recipes = [], isPro, petProfile, weeklyPlan, 
                     )}
                 </div>
 
-                {filteredRecipes.map((recipe) => (
-                    <div key={recipe.id} className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
-                        <div className="relative">
-                            <img
-                                src={recipe.image}
-                                alt={recipe.title}
-                                onError={(e) => {
-                                    e.target.src = '/images/recipes/chicken-chestnut-stew.jpg';
+                {filteredRecipes.length === 0 ? (
+                    <div className="bg-white border border-gray-100 rounded-2xl p-6 text-center space-y-2.5 shadow-xs">
+                        <p className="text-xs font-bold text-gray-800">沒有符合目前篩選條件的食譜</p>
+                        <p className="text-[11px] text-gray-500">
+                            可切回顯示全部食譜，或至「食材安全庫」調整勾選食材。
+                        </p>
+                        <div className="flex justify-center gap-2 pt-1">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setActiveScene('all');
+                                    setFilterByBasket(false);
                                 }}
-                                className="w-full h-44 object-cover bg-gray-100"
-                            />
-                            {recipe.healthClaims?.length > 0 && (
-                                <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                                    {recipe.healthClaims.map((claim, idx) => (
-                                        <span key={idx} className="text-xs bg-amber-600/95 text-white px-2.5 py-1 rounded-full font-bold shadow-xs">
-                                            {claim}
-                                        </span>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="p-4 space-y-3">
-                            <div className="flex justify-between items-start gap-2">
-                                <h3 className="font-bold text-gray-900 text-base">{recipe.title}</h3>
-                                <span className="text-[11px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded shrink-0">
-                                    {recipe.category}
-                                </span>
-                            </div>
-
-                            {recipe.target?.length > 0 && (
-                                <p className="text-xs text-amber-900 bg-amber-50/80 border border-amber-200/60 px-2.5 py-1 rounded-lg font-medium">
-                                    適用對象：{recipe.target.join('、')}
-                                </p>
-                            )}
-
-                            {/* 若已開啟 PRO 與一鍵精算，顯示專屬克數提示 */}
-                            {isPro && petProfile.autoPortion && (
-                                <div className="bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl text-xs text-emerald-900 flex items-center justify-between">
-                                    <span>✨ {petProfile.name} 本餐建議鮮食總重：</span>
-                                    <span className="font-extrabold text-sm">
-                                        約 {Math.round((dailyKcal / 2) * 0.75)} g
-                                    </span>
-                                </div>
-                            )}
-
-                            {recipe.ingredientsList && (
-                                <div className="bg-gray-50 p-3 rounded-xl text-xs text-gray-700 space-y-1">
-                                    <p className="font-bold text-gray-800">🥗 基準食材份量：</p>
-                                    <p className="leading-relaxed whitespace-pre-line">{recipe.ingredientsList}</p>
-                                </div>
-                            )}
-
-                            <div className="grid grid-cols-2 gap-2 pt-1">
-                                <button
-                                    onClick={() => setSelectedRecipe(recipe)}
-                                    className="bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs py-2.5 rounded-xl font-bold transition-all cursor-pointer"
-                                >
-                                    查看詳情
-                                </button>
-                                <button
-                                    onClick={() => (isPro ? handleAddToToday(recipe) : navigate('/planner'))}
-                                    className="bg-amber-800 hover:bg-amber-900 text-white text-xs py-2.5 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-center gap-1"
-                                >
-                                    <CalendarPlus className="w-3.5 h-3.5" />
-                                    排入本週共食
-                                </button>
-                            </div>
+                                className="bg-amber-100 text-amber-900 text-xs px-3 py-1.5 rounded-xl font-bold cursor-pointer"
+                            >
+                                顯示全部食譜
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => navigate('/ingredients')}
+                                className="bg-amber-800 text-white text-xs px-3 py-1.5 rounded-xl font-bold cursor-pointer"
+                            >
+                                前往食材安全庫
+                            </button>
                         </div>
                     </div>
-                ))}
+                ) : (
+                    filteredRecipes.map((recipe) => (
+                        <div
+                            key={recipe.id}
+                            className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm"
+                        >
+                            <div className="relative">
+                                <img
+                                    src={recipe.image}
+                                    alt={recipe.title}
+                                    onError={(e) => {
+                                        e.target.src = '/images/recipes/chicken-chestnut-stew.jpg';
+                                    }}
+                                    className="w-full h-44 object-cover bg-gray-100"
+                                />
+                                {recipe.healthClaims?.length > 0 && (
+                                    <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                                        {recipe.healthClaims.map((claim, idx) => (
+                                            <span
+                                                key={idx}
+                                                className="text-xs bg-amber-600/95 text-white px-2.5 py-1 rounded-full font-bold shadow-xs"
+                                            >
+                                                {claim}
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="p-4 space-y-3">
+                                <div className="flex justify-between items-start gap-2">
+                                    <h3 className="font-bold text-gray-900 text-base">{recipe.title}</h3>
+                                    <span className="text-[11px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded shrink-0">
+                                        {recipe.category}
+                                    </span>
+                                </div>
+
+                                {recipe.target?.length > 0 && (
+                                    <p className="text-xs text-amber-900 bg-amber-50/80 border border-amber-200/60 px-2.5 py-1 rounded-lg font-medium">
+                                        適用對象：{recipe.target.join('、')}
+                                    </p>
+                                )}
+
+                                {/* 若已開啟 PRO 與一鍵精算，顯示專屬克數提示 */}
+                                {isPro && petProfile.autoPortion && (
+                                    <div className="bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl text-xs text-emerald-900 flex items-center justify-between">
+                                        <span>✨ {petProfile.name} 本餐建議鮮食總重：</span>
+                                        <span className="font-extrabold text-sm">
+                                            約 {Math.round((dailyKcal / 2) * 0.75)} g
+                                        </span>
+                                    </div>
+                                )}
+
+                                {recipe.ingredientsList && (
+                                    <div className="bg-gray-50 p-3 rounded-xl text-xs text-gray-700 space-y-1">
+                                        <p className="font-bold text-gray-800">🥗 基準食材份量：</p>
+                                        <p className="leading-relaxed whitespace-pre-line">{recipe.ingredientsList}</p>
+                                    </div>
+                                )}
+
+                                <div className="grid grid-cols-2 gap-2 pt-1">
+                                    <button
+                                        onClick={() => setSelectedRecipe(recipe)}
+                                        className="bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs py-2.5 rounded-xl font-bold transition-all cursor-pointer"
+                                    >
+                                        查看詳情
+                                    </button>
+                                    <button
+                                        onClick={() => (isPro ? handleAddToToday(recipe) : navigate('/planner'))}
+                                        className="bg-amber-800 hover:bg-amber-900 text-white text-xs py-2.5 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-center gap-1"
+                                    >
+                                        <CalendarPlus className="w-3.5 h-3.5" />
+                                        排入本週共食
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    ))
+                )}
             </div>
 
             {/* 查看詳情彈窗（含烹調步驟、人寵分鍋小撇步、Pro 進階客製） */}
@@ -227,7 +356,10 @@ export default function HomePage({ recipes = [], isPro, petProfile, weeklyPlan, 
                     <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl max-h-[85vh] overflow-y-auto">
                         <div className="flex justify-between items-start gap-2">
                             <h3 className="text-lg font-bold text-gray-900">{selectedRecipe.title}</h3>
-                            <button onClick={() => setSelectedRecipe(null)} className="text-gray-400 hover:text-gray-600 font-bold px-2 cursor-pointer">
+                            <button
+                                onClick={() => setSelectedRecipe(null)}
+                                className="text-gray-400 hover:text-gray-600 font-bold px-2 cursor-pointer"
+                            >
                                 ✕
                             </button>
                         </div>
@@ -252,12 +384,24 @@ export default function HomePage({ recipes = [], isPro, petProfile, weeklyPlan, 
                             <div className="border border-amber-300/80 bg-amber-50/80 rounded-xl p-3 space-y-2">
                                 <div className="flex items-center justify-between">
                                     <span className="text-xs font-bold text-amber-900">✨ Pro 營養師進階客製調整</span>
-                                    <span className="text-[10px] bg-amber-600 text-white px-2 py-0.5 rounded-full font-bold">PRO</span>
+                                    <span className="text-[10px] bg-amber-600 text-white px-2 py-0.5 rounded-full font-bold">
+                                        PRO
+                                    </span>
                                 </div>
                                 {isPro ? (
                                     <div className="space-y-2 text-xs text-gray-700 whitespace-pre-line">
-                                        {selectedRecipe.dogSpecialNeeds && <p><strong>🐶 狗狗：</strong>{selectedRecipe.dogSpecialNeeds}</p>}
-                                        {selectedRecipe.catSpecialNeeds && <p><strong>🐱 貓貓：</strong>{selectedRecipe.catSpecialNeeds}</p>}
+                                        {selectedRecipe.dogSpecialNeeds && (
+                                            <p>
+                                                <strong>🐶 狗狗：</strong>
+                                                {selectedRecipe.dogSpecialNeeds}
+                                            </p>
+                                        )}
+                                        {selectedRecipe.catSpecialNeeds && (
+                                            <p>
+                                                <strong>🐱 貓貓：</strong>
+                                                {selectedRecipe.catSpecialNeeds}
+                                            </p>
+                                        )}
                                     </div>
                                 ) : (
                                     <button
@@ -273,7 +417,10 @@ export default function HomePage({ recipes = [], isPro, petProfile, weeklyPlan, 
                             </div>
                         )}
 
-                        <button onClick={() => setSelectedRecipe(null)} className="w-full bg-gray-900 text-white text-xs py-2.5 rounded-xl font-medium cursor-pointer">
+                        <button
+                            onClick={() => setSelectedRecipe(null)}
+                            className="w-full bg-gray-900 text-white text-xs py-2.5 rounded-xl font-medium cursor-pointer"
+                        >
                             關閉視窗
                         </button>
                     </div>
