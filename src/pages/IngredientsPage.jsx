@@ -43,7 +43,7 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
 
     const filteredIngredients = useMemo(() => {
         const q = searchTerm.trim().toLowerCase();
-        return safeIngredients.filter((item) => {
+        const list = safeIngredients.filter((item) => {
             const matchCategory =
                 selectedCategory === '全部' ||
                 item.category === selectedCategory ||
@@ -58,7 +58,14 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
 
             return matchCategory && matchText;
         });
-    }, [safeIngredients, searchTerm, selectedCategory]);
+
+        // 已勾選食材排在最前面，其餘維持原本順序
+        return [...list].sort((a, b) => {
+            const aSel = basketIds.has(a.id) ? 0 : 1;
+            const bSel = basketIds.has(b.id) ? 0 : 1;
+            return aSel - bSel;
+        });
+    }, [safeIngredients, searchTerm, selectedCategory, basketIds]);
 
     const toggleBasket = (item) => {
         if (typeof setBasket !== 'function') {
@@ -256,10 +263,20 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                 </div>
             )}
 
-            {/* 食材詳細卡片彈窗 */}
+            {/* 食材詳細卡片彈窗（含圖片） */}
             {selectedIngredient && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
                     <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-xl max-h-[85vh] overflow-y-auto">
+                        <img
+                            src={selectedIngredient.image}
+                            alt={selectedIngredient.name}
+                            onError={(e) => {
+                                e.target.src =
+                                    'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600';
+                            }}
+                            className="w-full h-40 rounded-xl object-cover bg-gray-100"
+                        />
+
                         <div className="flex items-start justify-between gap-2">
                             <div>
                                 <h3 className="text-base font-bold text-gray-900">{selectedIngredient.name}</h3>
