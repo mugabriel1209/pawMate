@@ -13,14 +13,14 @@ import {
 const DEFAULT_CATEGORIES = ['肉類', '海鮮', '蔬菜', '根莖', '辛香料', '其他類'];
 
 function getSafetyBadge(value) {
-    const text = String(value || '');
+    const text = String(value || '').trim();
     if (text.includes('禁') || text.includes('毒') || text.includes('不可') || text.includes('紅')) {
-        return { label: text || '禁忌', cls: 'bg-red-100 text-red-800 border-red-200' };
+        return { label: text || '禁止', cls: 'bg-red-50 text-red-700 border-red-200/70' };
     }
-    if (text.includes('慎') || text.includes('少') || text.includes('黃')) {
-        return { label: text || '慎食', cls: 'bg-amber-100 text-amber-800 border-amber-200' };
+    if (text.includes('慎') || text.includes('少') || text.includes('注意') || text.includes('黃')) {
+        return { label: text || '注意', cls: 'bg-amber-50 text-amber-800 border-amber-200/70' };
     }
-    return { label: text || '適量', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+    return { label: text || '安全', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200/70' };
 }
 
 export default function IngredientsPage({ ingredients = [], recipes = [], basket = [], setBasket }) {
@@ -131,9 +131,9 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
     };
 
     return (
-        <div className="p-4 space-y-4 pb-24">
+        <div className="p-3.5 space-y-3.5 pb-24">
             {/* 1. 已勾選食材排列在最上面 */}
-            <div className="bg-white border border-amber-200 rounded-2xl p-3.5 space-y-2.5 shadow-xs">
+            <div className="bg-white border border-amber-200 rounded-2xl p-3 space-y-2 shadow-xs">
                 <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
                         <ShoppingBag className="w-3.5 h-3.5 text-amber-700" />
@@ -161,7 +161,7 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
 
                 {safeBasket.length === 0 ? (
                     <p className="text-[11px] text-gray-400">
-                        尚未勾選食材，點選下方食材卡片的「勾選」即可配對食譜。
+                        點擊食材卡片右上角購物袋圖示即可加入配對食譜。
                     </p>
                 ) : (
                     <div className="flex flex-wrap gap-1.5">
@@ -181,7 +181,7 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
             </div>
 
             {/* 2. 搜尋 ＋ 雙下拉選單（食材分類 / 功效功能分類） */}
-            <div className="bg-white border border-amber-200/80 rounded-2xl p-3.5 space-y-3 shadow-xs">
+            <div className="bg-white border border-amber-200/80 rounded-2xl p-3 space-y-2.5 shadow-xs">
                 <div className="relative">
                     <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
@@ -239,7 +239,7 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                 </div>
             </div>
 
-            {/* 3. 食材列表 */}
+            {/* 3. 2 欄式大圖食材卡片網格 */}
             {filteredIngredients.length === 0 ? (
                 <div className="bg-white border border-gray-100 rounded-2xl p-8 text-center space-y-2.5">
                     <p className="text-xs font-bold text-gray-600">找不到符合條件的食材</p>
@@ -254,7 +254,7 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                     )}
                 </div>
             ) : (
-                <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
                     {filteredIngredients.map((item) => {
                         const isSelected = basketIds.has(item.id);
                         const dogBadge = getSafetyBadge(item.dogSafe);
@@ -262,92 +262,85 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                         const itemFunctions = Array.isArray(item.functionCategories)
                             ? item.functionCategories
                             : [];
+                        const functionText =
+                            itemFunctions.length > 0 ? itemFunctions.join('、') : item.category || '一般保養';
 
                         return (
                             <div
                                 key={item.id}
-                                className={`bg-white rounded-2xl p-3.5 border transition-all shadow-xs ${
-                                    isSelected ? 'border-amber-500 ring-1 ring-amber-400/60' : 'border-gray-100'
+                                onClick={() => setSelectedIngredient(item)}
+                                className={`bg-white rounded-2xl p-2.5 border transition-all shadow-xs flex flex-col gap-2 cursor-pointer ${
+                                    isSelected
+                                        ? 'border-amber-500 ring-1 ring-amber-400/70'
+                                        : 'border-gray-100 hover:border-amber-200'
                                 }`}
                             >
-                                <div className="flex gap-3">
-                                    <img
-                                        src={item.image}
-                                        alt={item.name}
-                                        onError={(e) => {
-                                            e.target.src =
-                                                'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300';
+                                {/* 頂部：功效摘要 ＋ 購物籃按鈕 */}
+                                <div className="flex items-center justify-between gap-1.5">
+                                    <span className="text-[10px] text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full truncate font-medium">
+                                        {functionText}
+                                    </span>
+
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            toggleBasket(item);
                                         }}
-                                        className="w-16 h-16 rounded-xl object-cover bg-gray-100 shrink-0"
-                                    />
-
-                                    <div className="flex-1 min-w-0 space-y-1.5">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <div className="min-w-0">
-                                                <h3 className="text-sm font-bold text-gray-900 truncate">
-                                                    {item.name}
-                                                </h3>
-                                                <p className="text-[11px] text-gray-400">
-                                                    {item.category} ・ {item.qi} / {item.flavor}
-                                                </p>
-                                            </div>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => toggleBasket(item)}
-                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer transition-all ${
-                                                    isSelected
-                                                        ? 'bg-amber-700 text-white'
-                                                        : 'bg-amber-50 text-amber-900 hover:bg-amber-100'
-                                                }`}
-                                            >
-                                                <Check className="w-3 h-3" />
-                                                {isSelected ? '已選' : '勾選'}
-                                            </button>
-                                        </div>
-
-                                        <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
-                                            <span className={`px-2 py-0.5 rounded-md border ${dogBadge.cls}`}>
-                                                🐶 {dogBadge.label}
-                                            </span>
-                                            <span className={`px-2 py-0.5 rounded-md border ${catBadge.cls}`}>
-                                                🐱 {catBadge.label}
-                                            </span>
-                                            {item.giLevel && (
-                                                <span className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-700">
-                                                    {item.giLevel}
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        {itemFunctions.length > 0 && (
-                                            <div className="flex flex-wrap gap-1 pt-0.5">
-                                                {itemFunctions.map((fn, idx) => (
-                                                    <span
-                                                        key={`${item.id}-fn-${idx}`}
-                                                        className="text-[10px] bg-amber-50 text-amber-900 border border-amber-200/70 px-1.5 py-0.5 rounded-md"
-                                                    >
-                                                        {fn}
-                                                    </span>
-                                                ))}
-                                            </div>
+                                        aria-label={isSelected ? '取消勾選食材' : '加入購物籃'}
+                                        className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                                            isSelected
+                                                ? 'bg-amber-700 border-amber-700 text-white'
+                                                : 'bg-white border-gray-200 text-gray-500 hover:border-amber-400 hover:text-amber-700'
+                                        }`}
+                                    >
+                                        {isSelected ? (
+                                            <Check className="w-3.5 h-3.5" />
+                                        ) : (
+                                            <ShoppingBag className="w-3.5 h-3.5" />
                                         )}
-                                    </div>
+                                    </button>
                                 </div>
 
-                                {item.warnings?.length > 0 && (
-                                    <div className="mt-2.5 text-[11px] text-red-700 bg-red-50 border border-red-100 rounded-xl px-2.5 py-1.5">
-                                        {item.warnings.join('、')}
-                                    </div>
-                                )}
+                                {/* 1:1 大圖 */}
+                                <img
+                                    src={item.image}
+                                    alt={item.name}
+                                    onError={(e) => {
+                                        e.target.src =
+                                            'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400';
+                                    }}
+                                    className="w-full aspect-square rounded-xl object-cover object-center bg-[#FAF5EB]"
+                                />
 
-                                <button
-                                    type="button"
-                                    onClick={() => setSelectedIngredient(item)}
-                                    className="mt-2.5 w-full text-center text-[11px] font-bold text-amber-900 bg-[#FDFBF7] hover:bg-amber-50 border border-amber-200/70 py-1.5 rounded-xl cursor-pointer"
-                                >
-                                    查看膳食屬性與提醒
-                                </button>
+                                {/* 食材名稱 ＋ 安全度 ＋ 警示 */}
+                                <div className="space-y-1.5 px-0.5">
+                                    <h3 className="text-sm font-bold text-gray-900 truncate">
+                                        {item.name}
+                                    </h3>
+
+                                    <div className="flex flex-wrap gap-1 text-[10px] font-bold">
+                                        <span className={`px-1.5 py-0.5 rounded border ${dogBadge.cls}`}>
+                                            狗: {dogBadge.label}
+                                        </span>
+                                        <span className={`px-1.5 py-0.5 rounded border ${catBadge.cls}`}>
+                                            貓: {catBadge.label}
+                                        </span>
+                                    </div>
+
+                                    {item.warnings?.length > 0 && (
+                                        <div className="flex flex-wrap gap-1 pt-0.5">
+                                            {item.warnings.map((w, idx) => (
+                                                <span
+                                                    key={`${item.id}-warn-${idx}`}
+                                                    className="text-[10px] text-red-700 bg-red-50 border border-red-100 px-1.5 py-0.5 rounded font-medium leading-tight"
+                                                >
+                                                    {w}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
                             </div>
                         );
                     })}
