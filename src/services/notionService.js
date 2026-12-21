@@ -103,8 +103,8 @@ export async function fetchNotionIngredients() {
 
       let glLevel = '';
       if (glVal !== '' && !isNaN(glNum)) {
-        if (glVal <= 10) glLevel = '🟢 低GL';
-        else if (glVal <= 19) glLevel = '🟡 中GL';
+        if (glNum <= 10) glLevel = '🟢 低GL';
+        else if (glNum <= 19) glLevel = '🟡 中GL';
         else glLevel = '🔴 高GL';
       }
 
@@ -122,7 +122,7 @@ export async function fetchNotionIngredients() {
         englishName,
         category: categoryName || '其他類',
         functionCategories: functionCategories.length > 0 ? functionCategories : ['一般保養'],
-        functionCategory: functionCategories[0] || '一般保養', // 相容單一字串
+        functionCategory: functionCategories[0] || '一般保養',
         dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '適量',
         catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '適量',
         qi: findVal(['四氣', '性味', '屬性', 'qi']) || '平性',
@@ -188,15 +188,12 @@ export async function fetchNotionRecipes() {
         imageUrl = `/images/recipes/${cleanCode}.jpg`;
       }
 
-      // 健康訴求 (醒目標籤)
       const healthKey = keys.find(k => k.includes('健康訴求') || k.includes('訴求') || k.includes('功效'));
       const healthClaims = healthKey ? getMultiSelectArray(props[healthKey]) : [];
 
-      // 適用對象
       const targetKey = keys.find(k => k.includes('適用對象') || k.includes('對象') || k.includes('target'));
       const target = targetKey ? getMultiSelectArray(props[targetKey]) : ['全齡毛孩'];
 
-      // 關聯食材 ID 陣列 (供購物籃智慧配對)
       const relationKey = keys.find(k => props[k]?.type === 'relation');
       const relatedIngredientIds = relationKey ? props[relationKey].relation.map(r => r.id) : [];
 
@@ -205,7 +202,7 @@ export async function fetchNotionRecipes() {
         title,
         englishCode,
         image: imageUrl,
-        category: findVal(['食譜分類', '分類', 'category']) || '主실類',
+        category: findVal(['食譜分類', '分類', 'category']) || '主食類',
         healthClaims,
         target,
         relatedIngredientIds,
@@ -220,4 +217,15 @@ export async function fetchNotionRecipes() {
     console.error("讀取 Notion 食譜資料發生錯誤:", error);
     return null;
   }
+}
+
+// 相容舊版 App.jsx 的具名匯出（回傳陣列以符合解構與 .filter 預期）
+export async function fetchIngredients() {
+  const result = await fetchNotionIngredients();
+  return Array.isArray(result) ? result : [];
+}
+
+export async function fetchRecipes() {
+  const result = await fetchNotionRecipes();
+  return Array.isArray(result) ? result : [];
 }
