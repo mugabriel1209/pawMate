@@ -10,7 +10,7 @@ import {
     RotateCcw
 } from 'lucide-react';
 
-const DEFAULT_CATEGORIES = ['肉類', '海鮮', '蔬菜', '根莖', '辛香料', '其他類'];
+//const DEFAULT_CATEGORIES = ['肉類', '海鮮', '蔬菜', '根莖', '辛香料', '其他類'];
 
 function getSafetyBadge(value) {
     const text = String(value || '').trim();
