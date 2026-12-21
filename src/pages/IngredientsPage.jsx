@@ -1,220 +1,390 @@
-// src/App.jsx
-import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, NavLink } from 'react-router-dom';
-import { Utensils, ShieldCheck, CalendarCheck, PawPrint } from 'lucide-react';
-import { fetchIngredients, fetchRecipes } from './services/notionService';
+// src/pages/IngredientsPage.jsx
+import React, { useMemo, useState } from 'react';
+import {
+    Search,
+    Check,
+    ShoppingBag,
+    UtensilsCrossed,
+    X,
+    ChevronUp,
+    ChevronDown
+} from 'lucide-react';
 
-import HomePage from './pages/HomePage';
-import IngredientsPage from './pages/IngredientsPage';
-import PlannerPage from './pages/PlannerPage';
-import MyPetPage from './pages/MyPetPage';
+const CATEGORIES = ['全部', '肉類', '海鮮', '蔬菜', '根莖', '辛香料', '其他類'];
 
-function AppLayout({
-    ingredients,
-    recipes,
-    basket,
-    setBasket,
-    isPro,
-    setIsPro,
-    petProfile,
-    setPetProfile,
-    weeklyPlan,
-    setWeeklyPlan,
-    loading
-}) {
-    return (
-        <div className="min-h-screen bg-[#FDFBF7] text-gray-800 max-w-md mx-auto shadow-xl relative flex flex-col">
-            {/* 頂部品牌標題列 */}
-            <header className="sticky top-0 z-30 bg-[#FDFBF7]/95 backdrop-blur-xs border-b border-amber-100 px-4 py-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                    <span className="font-bold text-amber-950 text-base tracking-tight">🐾 毛孩食伴</span>
-                    <span className="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-semibold">
-                        人寵共食
-                    </span>
-                </div>
-                <span className="text-[11px] px-2.5 py-0.5 rounded-full font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    {isPro ? '✨ PRO 體驗中' : '● 免費版'}
-                </span>
-            </header>
-
-            {/* 主要頁面內容區 */}
-            <main className="flex-1 overflow-y-auto">
-                {loading ? (
-                    <div className="p-12 text-center text-xs text-amber-800 space-y-2">
-                        <p className="animate-pulse font-bold">正在同步 Notion 共食資料庫...</p>
-                    </div>
-                ) : (
-                    <Routes>
-                        <Route
-                            path="/"
-                            element={
-                                <HomePage
-                                    recipes={recipes}
-                                    basket={basket}
-                                    setBasket={setBasket}
-                                    isPro={isPro}
-                                    petProfile={petProfile}
-                                    weeklyPlan={weeklyPlan}
-                                    setWeeklyPlan={setWeeklyPlan}
-                                />
-                            }
-                        />
-                        <Route
-                            path="/ingredients"
-                            element={
-                                <IngredientsPage
-                                    ingredients={ingredients}
-                                    recipes={recipes}
-                                    basket={basket}
-                                    setBasket={setBasket}
-                                />
-                            }
-                        />
-                        <Route
-                            path="/planner"
-                            element={
-                                <PlannerPage
-                                    recipes={recipes}
-                                    isPro={isPro}
-                                    weeklyPlan={weeklyPlan}
-                                    setWeeklyPlan={setWeeklyPlan}
-                                />
-                            }
-                        />
-                        <Route
-                            path="/mypet"
-                            element={
-                                <MyPetPage
-                                    isPro={isPro}
-                                    setIsPro={setIsPro}
-                                    petProfile={petProfile}
-                                    setPetProfile={setPetProfile}
-                                />
-                            }
-                        />
-                    </Routes>
-                )}
-            </main>
-
-            {/* 底部 4 Tabs 導覽列 */}
-            <nav className="sticky bottom-0 z-30 bg-white/95 backdrop-blur-xs border-t border-amber-200/80 px-2 py-1.5 grid grid-cols-4 gap-1 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
-                <NavLink
-                    to="/"
-                    end
-                    className={({ isActive }) =>
-                        `flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold transition-all ${
-                            isActive ? 'text-amber-700 bg-amber-50' : 'text-gray-400 hover:text-gray-600'
-                        }`
-                    }
-                >
-                    <Utensils className="w-4 h-4 mb-0.5" />
-                    今日共食
-                </NavLink>
-
-                <NavLink
-                    to="/ingredients"
-                    className={({ isActive }) =>
-                        `flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold transition-all ${
-                            isActive ? 'text-amber-700 bg-amber-50' : 'text-gray-400 hover:text-gray-600'
-                        }`
-                    }
-                >
-                    <ShieldCheck className="w-4 h-4 mb-0.5" />
-                    食材安全庫
-                </NavLink>
-
-                <NavLink
-                    to="/planner"
-                    className={({ isActive }) =>
-                        `flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold transition-all relative ${
-                            isActive ? 'text-amber-700 bg-amber-50' : 'text-gray-400 hover:text-gray-600'
-                        }`
-                    }
-                >
-                    <CalendarCheck className="w-4 h-4 mb-0.5" />
-                    採買排程
-                    {!isPro && (
-                        <span className="absolute top-1 right-2.5 w-1.5 h-1.5 bg-amber-500 rounded-full" />
-                    )}
-                </NavLink>
-
-                <NavLink
-                    to="/mypet"
-                    className={({ isActive }) =>
-                        `flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold transition-all ${
-                            isActive ? 'text-amber-700 bg-amber-50' : 'text-gray-400 hover:text-gray-600'
-                        }`
-                    }
-                >
-                    <PawPrint className="w-4 h-4 mb-0.5" />
-                    我的毛孩
-                </NavLink>
-            </nav>
-        </div>
-    );
+function getSafetyBadge(value) {
+    const text = String(value || '');
+    if (text.includes('禁') || text.includes('毒') || text.includes('不可') || text.includes('紅')) {
+        return { label: text || '禁忌', cls: 'bg-red-100 text-red-800 border-red-200' };
+    }
+    if (text.includes('慎') || text.includes('少') || text.includes('黃')) {
+        return { label: text || '慎食', cls: 'bg-amber-100 text-amber-800 border-amber-200' };
+    }
+    return { label: text || '適量', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
 }
 
-export default function App() {
-    const [ingredients, setIngredients] = useState([]);
-    const [recipes, setRecipes] = useState([]);
-    const [basket, setBasket] = useState([]);
-    const [loading, setLoading] = useState(true);
+export default function IngredientsPage({ ingredients = [], recipes = [], basket = [], setBasket }) {
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedCategory, setSelectedCategory] = useState('全部');
+    const [selectedIngredient, setSelectedIngredient] = useState(null);
+    const [showMatchedPanel, setShowMatchedPanel] = useState(true);
+    const [activeRecipe, setActiveRecipe] = useState(null);
 
-    // PRO 狀態與毛孩檔案狀態
-    const [isPro, setIsPro] = useState(false);
-    const [petProfile, setPetProfile] = useState({
-        name: 'Gabriel',
-        species: 'cat',
-        weight: 4.5,
-        activityFactor: 1.2,
-        allergies: '無',
-        autoPortion: true
-    });
+    const safeBasket = Array.isArray(basket) ? basket : [];
+    const safeIngredients = Array.isArray(ingredients) ? ingredients : [];
+    const safeRecipes = Array.isArray(recipes) ? recipes : [];
 
-    // 本週排程
-    const [weeklyPlan, setWeeklyPlan] = useState({
-        週一: null,
-        週二: null,
-        週三: null,
-        週四: null,
-        週五: null,
-        週六: null,
-        週日: null
-    });
+    const basketIds = useMemo(() => new Set(safeBasket.map((item) => item.id)), [safeBasket]);
 
-    useEffect(() => {
-        async function loadData() {
-            try {
-                const [ingData, recData] = await Promise.all([
-                    fetchIngredients(),
-                    fetchRecipes()
-                ]);
-                setIngredients(ingData || []);
-                setRecipes(recData || []);
-            } catch (err) {
-                console.error('載入資料失敗:', err);
-            } finally {
-                setLoading(false);
-            }
+    const filteredIngredients = useMemo(() => {
+        const q = searchTerm.trim().toLowerCase();
+        return safeIngredients.filter((item) => {
+            const matchCategory =
+                selectedCategory === '全部' ||
+                item.category === selectedCategory ||
+                (selectedCategory === '辛香料' &&
+                    (item.category?.includes('辛') || item.category?.includes('香料')));
+
+            const matchText =
+                !q ||
+                item.name?.toLowerCase().includes(q) ||
+                item.englishName?.toLowerCase().includes(q) ||
+                item.features?.toLowerCase().includes(q);
+
+            return matchCategory && matchText;
+        });
+    }, [safeIngredients, searchTerm, selectedCategory]);
+
+    const matchedRecipes = useMemo(() => {
+        if (!safeBasket.length || !safeRecipes.length) return [];
+
+        return safeRecipes
+            .map((recipe) => {
+                const relatedIds = Array.isArray(recipe.relatedIngredientIds)
+                    ? recipe.relatedIngredientIds
+                    : [];
+                const matchCount = relatedIds.filter((id) => basketIds.has(id)).length;
+                return { recipe, matchCount };
+            })
+            .filter((entry) => entry.matchCount > 0)
+            .sort((a, b) => b.matchCount - a.matchCount)
+            .map((entry) => entry.recipe);
+    }, [safeBasket, basketIds, safeRecipes]);
+
+    const toggleBasket = (item) => {
+        if (typeof setBasket !== 'function') {
+            console.warn('setBasket is not a function');
+            return;
         }
-        loadData();
-    }, []);
+        setBasket((prev) => {
+            const list = Array.isArray(prev) ? prev : [];
+            const exists = list.some((b) => b.id === item.id);
+            return exists ? list.filter((b) => b.id !== item.id) : [...list, item];
+        });
+    };
+
+    const clearBasket = () => {
+        if (typeof setBasket !== 'function') {
+            console.warn('setBasket is not a function');
+            return;
+        }
+        setBasket([]);
+    };
 
     return (
-        <Router>
-            <AppLayout
-                ingredients={ingredients}
-                recipes={recipes}
-                basket={basket}
-                setBasket={setBasket}
-                isPro={isPro}
-                setIsPro={setIsPro}
-                petProfile={petProfile}
-                setPetProfile={setPetProfile}
-                weeklyPlan={weeklyPlan}
-                setWeeklyPlan={setWeeklyPlan}
-                loading={loading}
-            />
-        </Router>
+        <div className="p-4 space-y-4 pb-28">
+            {/* 搜尋與分類列 */}
+            <div className="bg-white border border-amber-200/80 rounded-2xl p-3.5 space-y-3 shadow-xs">
+                <div className="relative">
+                    <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                        type="text"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="搜尋食材名稱、英文或功效..."
+                        className="w-full pl-9 pr-3 py-2 text-xs bg-[#FDFBF7] border border-amber-200/70 rounded-xl focus:outline-none focus:border-amber-500"
+                    />
+                </div>
+
+                <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                    {CATEGORIES.map((cat) => {
+                        const active = selectedCategory === cat;
+                        return (
+                            <button
+                                key={cat}
+                                type="button"
+                                onClick={() => setSelectedCategory(cat)}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-all ${
+                                    active
+                                        ? 'bg-amber-700 text-white shadow-xs'
+                                        : 'bg-amber-50 text-amber-900 hover:bg-amber-100'
+                                }`}
+                            >
+                                {cat}
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-gray-500 pt-0.5">
+                    <span>共 {filteredIngredients.length} 項食材</span>
+                    <span className="flex items-center gap-1 text-amber-800 font-semibold">
+                        <ShoppingBag className="w-3.5 h-3.5" /> 已勾選 {safeBasket.length} 項
+                    </span>
+                </div>
+            </div>
+
+            {/* 食材列表 */}
+            {filteredIngredients.length === 0 ? (
+                <div className="bg-white border border-gray-100 rounded-2xl p-8 text-center text-xs text-gray-400">
+                    找不到符合條件的食材，試試切換分類或清除搜尋關鍵字。
+                </div>
+            ) : (
+                <div className="space-y-3">
+                    {filteredIngredients.map((item) => {
+                        const isSelected = basketIds.has(item.id);
+                        const dogBadge = getSafetyBadge(item.dogSafe);
+                        const catBadge = getSafetyBadge(item.catSafe);
+
+                        return (
+                            <div
+                                key={item.id}
+                                className={`bg-white rounded-2xl p-3.5 border transition-all shadow-xs ${
+                                    isSelected ? 'border-amber-500 ring-1 ring-amber-400/60' : 'border-gray-100'
+                                }`}
+                            >
+                                <div className="flex gap-3">
+                                    <img
+                                        src={item.image}
+                                        alt={item.name}
+                                        onError={(e) => {
+                                            e.target.src =
+                                                'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300';
+                                        }}
+                                        className="w-16 h-16 rounded-xl object-cover bg-gray-100 shrink-0"
+                                    />
+
+                                    <div className="flex-1 min-w-0 space-y-1.5">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <h3 className="text-sm font-bold text-gray-900 truncate">
+                                                    {item.name}
+                                                </h3>
+                                                <p className="text-[11px] text-gray-400">
+                                                    {item.category} ・ {item.qi} / {item.flavor}
+                                                </p>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleBasket(item)}
+                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer transition-all ${
+                                                    isSelected
+                                                        ? 'bg-amber-700 text-white'
+                                                        : 'bg-amber-50 text-amber-900 hover:bg-amber-100'
+                                                }`}
+                                            >
+                                                <Check className="w-3 h-3" />
+                                                {isSelected ? '已選' : '勾選'}
+                                            </button>
+                                        </div>
+
+                                        <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
+                                            <span className={`px-2 py-0.5 rounded-md border ${dogBadge.cls}`}>
+                                                🐶 {dogBadge.label}
+                                            </span>
+                                            <span className={`px-2 py-0.5 rounded-md border ${catBadge.cls}`}>
+                                                🐱 {catBadge.label}
+                                            </span>
+                                            {item.giLevel && (
+                                                <span className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-700">
+                                                    {item.giLevel}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {item.warnings?.length > 0 && (
+                                    <div className="mt-2.5 text-[11px] text-red-700 bg-red-50 border border-red-100 rounded-xl px-2.5 py-1.5">
+                                        {item.warnings.join('、')}
+                                    </div>
+                                )}
+
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedIngredient(item)}
+                                    className="mt-2.5 w-full text-center text-[11px] font-bold text-amber-900 bg-[#FDFBF7] hover:bg-amber-50 border border-amber-200/70 py-1.5 rounded-xl cursor-pointer"
+                                >
+                                    查看膳食屬性與提醒
+                                </button>
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+
+            {/* 勾選食材後即時出現的對應食譜面板 */}
+            {safeBasket.length > 0 && (
+                <div className="sticky bottom-16 z-20 bg-white/95 backdrop-blur-xs border border-amber-300 rounded-2xl shadow-lg p-3 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setShowMatchedPanel((prev) => !prev)}
+                            className="flex items-center gap-1.5 text-xs font-bold text-amber-950 cursor-pointer"
+                        >
+                            <UtensilsCrossed className="w-4 h-4 text-amber-700" />
+                            <span>
+                                已選 {safeBasket.length} 項食材・可搭配 {matchedRecipes.length} 道食譜
+                            </span>
+                            {showMatchedPanel ? (
+                                <ChevronDown className="w-3.5 h-3.5 text-amber-700" />
+                            ) : (
+                                <ChevronUp className="w-3.5 h-3.5 text-amber-700" />
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={clearBasket}
+                            className="text-[11px] text-gray-500 hover:text-gray-800 cursor-pointer"
+                        >
+                            清空
+                        </button>
+                    </div>
+
+                    {showMatchedPanel &&
+                        (matchedRecipes.length === 0 ? (
+                            <p className="text-[11px] text-gray-500 bg-amber-50/70 rounded-xl px-3 py-2">
+                                目前食譜庫尚無直接關聯這組食材的料理（請確認 Notion 食譜的 Relation 欄位已關聯食材）。
+                            </p>
+                        ) : (
+                            <div className="flex gap-2 overflow-x-auto pb-1">
+                                {matchedRecipes.map((recipe) => (
+                                    <button
+                                        key={recipe.id}
+                                        type="button"
+                                        onClick={() => setActiveRecipe(recipe)}
+                                        className="shrink-0 w-44 bg-[#FDFBF7] border border-amber-200/80 rounded-xl p-2 text-left space-y-1.5 hover:border-amber-400 transition-all cursor-pointer"
+                                    >
+                                        <img
+                                            src={recipe.image}
+                                            alt={recipe.title}
+                                            onError={(e) => {
+                                                e.target.src = '/images/recipes/chicken-chestnut-stew.jpg';
+                                            }}
+                                            className="w-full h-20 object-cover rounded-lg bg-gray-100"
+                                        />
+                                        <p className="text-xs font-bold text-gray-900 truncate">{recipe.title}</p>
+                                        <p className="text-[10px] text-amber-800 font-medium">點擊查看分鍋與步驟</p>
+                                    </button>
+                                ))}
+                            </div>
+                        ))}
+                </div>
+            )}
+
+            {/* 食材詳情彈窗 */}
+            {selectedIngredient && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-xl max-h-[85vh] overflow-y-auto">
+                        <div className="flex items-start justify-between gap-2">
+                            <div>
+                                <h3 className="text-base font-bold text-gray-900">{selectedIngredient.name}</h3>
+                                <p className="text-[11px] text-gray-500">
+                                    {selectedIngredient.category} ・ 四氣：{selectedIngredient.qi} ・ 五味：
+                                    {selectedIngredient.flavor}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedIngredient(null)}
+                                className="text-gray-400 hover:text-gray-700 cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                            <div className="bg-amber-50 rounded-xl p-2.5">
+                                <p className="text-[10px] text-gray-500">🐶 狗狗安全度</p>
+                                <p className="font-bold text-gray-900">{selectedIngredient.dogSafe}</p>
+                            </div>
+                            <div className="bg-amber-50 rounded-xl p-2.5">
+                                <p className="text-[10px] text-gray-500">🐱 貓咪安全度</p>
+                                <p className="font-bold text-gray-900">{selectedIngredient.catSafe}</p>
+                            </div>
+                        </div>
+
+                        <div className="bg-gray-50 rounded-xl p-3 text-xs text-gray-700 space-y-1">
+                            <p className="font-bold text-gray-900">🥗 食材特色</p>
+                            <p className="whitespace-pre-line leading-relaxed">{selectedIngredient.features}</p>
+                        </div>
+
+                        <div className="bg-orange-50 border border-orange-100 rounded-xl p-3 text-xs text-orange-950 space-y-1">
+                            <p className="font-bold text-orange-800">💡 營養師提醒</p>
+                            <p className="whitespace-pre-line leading-relaxed">{selectedIngredient.notice}</p>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setSelectedIngredient(null)}
+                            className="w-full bg-gray-900 text-white text-xs py-2.5 rounded-xl font-bold cursor-pointer"
+                        >
+                            關閉
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {/* 配對食譜詳情彈窗 */}
+            {activeRecipe && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-xl max-h-[85vh] overflow-y-auto">
+                        <div className="flex items-start justify-between gap-2">
+                            <h3 className="text-base font-bold text-gray-900">{activeRecipe.title}</h3>
+                            <button
+                                type="button"
+                                onClick={() => setActiveRecipe(null)}
+                                className="text-gray-400 hover:text-gray-700 cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        {activeRecipe.ingredientsList && (
+                            <div className="bg-gray-50 p-3 rounded-xl text-xs text-gray-700 space-y-1">
+                                <p className="font-bold text-gray-900">🥗 基準食材份量</p>
+                                <p className="whitespace-pre-line leading-relaxed">{activeRecipe.ingredientsList}</p>
+                            </div>
+                        )}
+
+                        {activeRecipe.coDiningTip && (
+                            <div className="bg-orange-50 border border-orange-100 p-3 rounded-xl text-xs text-orange-950 space-y-1">
+                                <p className="font-bold text-orange-800">👨‍🍳 人寵分鍋小撇步</p>
+                                <p className="whitespace-pre-line leading-relaxed">
+                                    {activeRecipe.coDiningTip.replace(/([^\n])([0-9]+[、.])/g, '$1\n$2').trim()}
+                                </p>
+                            </div>
+                        )}
+
+                        {activeRecipe.steps && (
+                            <div className="text-xs text-gray-700 space-y-1">
+                                <p className="font-bold text-amber-900">📝 烹調步驟</p>
+                                <p className="whitespace-pre-line leading-relaxed">{activeRecipe.steps}</p>
+                            </div>
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={() => setActiveRecipe(null)}
+                            className="w-full bg-gray-900 text-white text-xs py-2.5 rounded-xl font-bold cursor-pointer"
+                        >
+                            關閉
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
     );
 }
