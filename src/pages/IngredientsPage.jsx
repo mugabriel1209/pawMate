@@ -10,8 +10,6 @@ import {
     RotateCcw
 } from 'lucide-react';
 
-//const DEFAULT_CATEGORIES = ['肉類', '海鮮', '蔬菜', '根莖', '辛香料', '其他類'];
-
 function getSafetyBadge(value) {
     const text = String(value || '').trim();
     if (text.includes('禁') || text.includes('毒') || text.includes('不可') || text.includes('紅')) {
@@ -36,11 +34,12 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
 
     const basketIds = useMemo(() => new Set(safeBasket.map((item) => item.id)), [safeBasket]);
 
-    // 動態彙整 Notion 的「食材分類」選項
+    // 只保留 Notion 實際回傳的「食材分類」選項
     const categoryOptions = useMemo(() => {
-        const set = new Set(DEFAULT_CATEGORIES);
+        const set = new Set();
         safeIngredients.forEach((item) => {
-            if (item?.category) set.add(String(item.category).trim());
+            const cat = String(item?.category || '').trim();
+            if (cat) set.add(cat);
         });
         return ['全部', ...Array.from(set)];
     }, [safeIngredients]);
@@ -51,12 +50,12 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
         safeIngredients.forEach((item) => {
             if (Array.isArray(item?.functionCategories)) {
                 item.functionCategories.forEach((fn) => {
-                    if (fn) set.add(String(fn).trim());
+                    const clean = String(fn || '').trim();
+                    if (clean) set.add(clean);
                 });
             }
-            if (item?.functionCategory) {
-                set.add(String(item.functionCategory).trim());
-            }
+            const singleFn = String(item?.functionCategory || '').trim();
+            if (singleFn) set.add(singleFn);
         });
         return ['全部', ...Array.from(set)];
     }, [safeIngredients]);
@@ -71,11 +70,8 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
     const filteredIngredients = useMemo(() => {
         const q = searchTerm.trim().toLowerCase();
         const list = safeIngredients.filter((item) => {
-            const matchCategory =
-                selectedCategory === '全部' ||
-                item.category === selectedCategory ||
-                (selectedCategory === '辛香料' &&
-                    (item.category?.includes('辛') || item.category?.includes('香料')));
+            const itemCat = String(item?.category || '').trim();
+            const matchCategory = selectedCategory === '全部' || itemCat === selectedCategory;
 
             const itemFunctions = [
                 ...(Array.isArray(item.functionCategories) ? item.functionCategories : []),
@@ -89,6 +85,7 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                 !q ||
                 item.name?.toLowerCase().includes(q) ||
                 item.englishName?.toLowerCase().includes(q) ||
+                itemCat.toLowerCase().includes(q) ||
                 item.features?.toLowerCase().includes(q) ||
                 itemFunctions.some((fn) => fn.toLowerCase().includes(q));
 
@@ -259,11 +256,7 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                         const isSelected = basketIds.has(item.id);
                         const dogBadge = getSafetyBadge(item.dogSafe);
                         const catBadge = getSafetyBadge(item.catSafe);
-                        const itemFunctions = Array.isArray(item.functionCategories)
-                            ? item.functionCategories
-                            : [];
-                        const functionText =
-                            itemFunctions.length > 0 ? itemFunctions.join('、') : item.category || '一般保養';
+                        const categoryLabel = String(item.category || '').trim() || '未分類';
 
                         return (
                             <div
@@ -275,10 +268,10 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                                         : 'border-gray-100 hover:border-amber-200'
                                 }`}
                             >
-                                {/* 頂部：功效摘要 ＋ 購物籃按鈕 */}
+                                {/* 頂部：食材分類標籤 ＋ 購物籃按鈕 */}
                                 <div className="flex items-center justify-between gap-1.5">
-                                    <span className="text-[10px] text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full truncate font-medium">
-                                        {functionText}
+                                    <span className="text-[10px] text-amber-900 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-full truncate font-medium">
+                                        {categoryLabel}
                                     </span>
 
                                     <button
