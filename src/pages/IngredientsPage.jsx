@@ -263,7 +263,7 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                 </div>
             )}
 
-            {/* 食材詳細卡片彈窗（含圖片） */}
+            {/* 食材詳細卡片彈窗（1:1 圖片） */}
             {selectedIngredient && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
                     <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-xl max-h-[85vh] overflow-y-auto">
@@ -274,7 +274,7 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                                 e.target.src =
                                     'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600';
                             }}
-                            className="w-full h-40 rounded-xl object-cover bg-gray-100"
+                            className="w-full aspect-square rounded-xl object-cover object-center bg-[#FAF5EB]"
                         />
 
                         <div className="flex items-start justify-between gap-2">
