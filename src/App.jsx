@@ -1,11 +1,12 @@
 // src/App.jsx
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, NavLink } from 'react-router-dom';
-import { Utensils, ShieldCheck, CalendarCheck, PawPrint } from 'lucide-react';
+import { Utensils, ShieldCheck, BookOpen, CalendarCheck, PawPrint } from 'lucide-react';
 import { fetchIngredients, fetchRecipes } from './services/notionService';
 
 import HomePage from './pages/HomePage';
 import IngredientsPage from './pages/IngredientsPage';
+import RecipesPage from './pages/RecipesPage';
 import PlannerPage from './pages/PlannerPage';
 import MyPetPage from './pages/MyPetPage';
 
@@ -49,13 +50,9 @@ function AppLayout({
                             path="/"
                             element={
                                 <HomePage
-                                    recipes={recipes}
                                     basket={basket}
-                                    setBasket={setBasket}
                                     isPro={isPro}
                                     petProfile={petProfile}
-                                    weeklyPlan={weeklyPlan}
-                                    setWeeklyPlan={setWeeklyPlan}
                                 />
                             }
                         />
@@ -67,6 +64,17 @@ function AppLayout({
                                     recipes={recipes}
                                     basket={basket}
                                     setBasket={setBasket}
+                                />
+                            }
+                        />
+                        <Route
+                            path="/recipes"
+                            element={
+                                <RecipesPage
+                                    recipes={recipes}
+                                    basket={basket}
+                                    setBasket={setBasket}
+                                    isPro={isPro}
                                 />
                             }
                         />
@@ -96,13 +104,13 @@ function AppLayout({
                 )}
             </main>
 
-            {/* 底部 4 Tabs 導覽列 */}
-            <nav className="sticky bottom-0 z-30 bg-white/95 backdrop-blur-xs border-t border-amber-200/80 px-2 py-1.5 grid grid-cols-4 gap-1 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
+            {/* 底部導覽列 */}
+            <nav className="sticky bottom-0 z-30 bg-white/95 backdrop-blur-xs border-t border-amber-200/80 px-1 py-1.5 grid grid-cols-5 gap-0.5 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
                 <NavLink
                     to="/"
                     end
                     className={({ isActive }) =>
-                        `flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold transition-all ${
+                        `flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold transition-all ${
                             isActive ? 'text-amber-700 bg-amber-50' : 'text-gray-400 hover:text-gray-600'
                         }`
                     }
@@ -114,7 +122,7 @@ function AppLayout({
                 <NavLink
                     to="/ingredients"
                     className={({ isActive }) =>
-                        `flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold transition-all ${
+                        `flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold transition-all ${
                             isActive ? 'text-amber-700 bg-amber-50' : 'text-gray-400 hover:text-gray-600'
                         }`
                     }
@@ -124,9 +132,26 @@ function AppLayout({
                 </NavLink>
 
                 <NavLink
+                    to="/recipes"
+                    className={({ isActive }) =>
+                        `flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold transition-all relative ${
+                            isActive ? 'text-amber-700 bg-amber-50' : 'text-gray-400 hover:text-gray-600'
+                        }`
+                    }
+                >
+                    <BookOpen className="w-4 h-4 mb-0.5" />
+                    食譜
+                    {basket.length > 0 && (
+                        <span className="absolute top-0.5 right-2 bg-amber-700 text-white text-[9px] px-1 rounded-full leading-tight">
+                            {basket.length}
+                        </span>
+                    )}
+                </NavLink>
+
+                <NavLink
                     to="/planner"
                     className={({ isActive }) =>
-                        `flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold transition-all relative ${
+                        `flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold transition-all relative ${
                             isActive ? 'text-amber-700 bg-amber-50' : 'text-gray-400 hover:text-gray-600'
                         }`
                     }
@@ -134,14 +159,14 @@ function AppLayout({
                     <CalendarCheck className="w-4 h-4 mb-0.5" />
                     採買排程
                     {!isPro && (
-                        <span className="absolute top-1 right-2.5 w-1.5 h-1.5 bg-amber-500 rounded-full" />
+                        <span className="absolute top-1 right-2 w-1.5 h-1.5 bg-amber-500 rounded-full" />
                     )}
                 </NavLink>
 
                 <NavLink
                     to="/mypet"
                     className={({ isActive }) =>
-                        `flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold transition-all ${
+                        `flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold transition-all ${
                             isActive ? 'text-amber-700 bg-amber-50' : 'text-gray-400 hover:text-gray-600'
                         }`
                     }
@@ -160,7 +185,6 @@ export default function App() {
     const [basket, setBasket] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    // PRO 狀態與毛孩檔案狀態
     const [isPro, setIsPro] = useState(false);
     const [petProfile, setPetProfile] = useState({
         name: 'Gabriel',
@@ -171,7 +195,6 @@ export default function App() {
         autoPortion: true
     });
 
-    // 本週排程
     const [weeklyPlan, setWeeklyPlan] = useState({
         週一: null,
         週二: null,

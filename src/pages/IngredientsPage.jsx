@@ -80,33 +80,55 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
 
     return (
         <div className="p-4 space-y-4 pb-24">
-            {/* 勾選食材後直接跳轉關聯食譜頁的快捷列 */}
-            {safeBasket.length > 0 && (
-                <div className="bg-amber-900 text-white rounded-2xl p-3 flex items-center justify-between gap-2 shadow-sm">
-                    <div className="text-xs">
-                        <p className="font-bold">已選 {safeBasket.length} 項食材</p>
-                        <p className="text-[11px] text-amber-200">找到 {matchedCount} 道關聯共食食譜</p>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                            type="button"
-                            onClick={clearBasket}
-                            className="text-[11px] text-amber-200 hover:text-white px-2 py-1 cursor-pointer"
-                        >
-                            清空
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => navigate('/recipes')}
-                            className="bg-amber-300 hover:bg-amber-200 text-amber-950 text-xs px-3 py-1.5 rounded-xl font-bold flex items-center gap-1 cursor-pointer"
-                        >
-                            <BookOpen className="w-3.5 h-3.5" /> 查看關聯食譜
-                        </button>
-                    </div>
+            {/* 1. 已勾選食材排列在最上面 */}
+            <div className="bg-white border border-amber-200 rounded-2xl p-3.5 space-y-2.5 shadow-xs">
+                <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+                        <ShoppingBag className="w-3.5 h-3.5 text-amber-700" />
+                        已選食材 ({safeBasket.length})
+                    </span>
+                    {safeBasket.length > 0 && (
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={clearBasket}
+                                className="text-[11px] text-gray-500 hover:text-gray-800 cursor-pointer"
+                            >
+                                清空
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => navigate('/recipes')}
+                                className="bg-amber-700 hover:bg-amber-800 text-white text-[11px] px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 cursor-pointer"
+                            >
+                                <BookOpen className="w-3 h-3" /> 食譜 ({matchedCount})
+                            </button>
+                        </div>
+                    )}
                 </div>
-            )}
 
-            {/* 搜尋與分類列 */}
+                {safeBasket.length === 0 ? (
+                    <p className="text-[11px] text-gray-400">
+                        尚未勾選食材，點選下方食材卡片的「勾選」即可配對食譜。
+                    </p>
+                ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                        {safeBasket.map((item) => (
+                            <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => toggleBasket(item)}
+                                className="text-[11px] bg-amber-100 text-amber-900 px-2.5 py-1 rounded-lg font-medium flex items-center gap-1 cursor-pointer hover:bg-amber-200"
+                            >
+                                <span>{item.name}</span>
+                                <X className="w-3 h-3" />
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            {/* 2. 搜尋與分類列 */}
             <div className="bg-white border border-amber-200/80 rounded-2xl p-3.5 space-y-3 shadow-xs">
                 <div className="relative">
                     <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -139,15 +161,12 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                     })}
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-gray-500 pt-0.5">
-                    <span>共 {filteredIngredients.length} 項食材</span>
-                    <span className="flex items-center gap-1 text-amber-800 font-semibold">
-                        <ShoppingBag className="w-3.5 h-3.5" /> 已勾選 {safeBasket.length} 項
-                    </span>
+                <div className="text-[11px] text-gray-500">
+                    共 {filteredIngredients.length} 項食材
                 </div>
             </div>
 
-            {/* 食材列表 */}
+            {/* 3. 食材列表 */}
             {filteredIngredients.length === 0 ? (
                 <div className="bg-white border border-gray-100 rounded-2xl p-8 text-center text-xs text-gray-400">
                     找不到符合條件的食材，試試切換分類或清除搜尋關鍵字。
