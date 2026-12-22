@@ -15,6 +15,8 @@ function getPropText(prop) {
       return prop.status?.name || '';
     case 'number':
       return prop.number !== null ? String(prop.number) : '';
+    case 'checkbox':
+      return prop.checkbox ? 'true' : 'false';
     case 'formula':
       return prop.formula?.string || (prop.formula?.number !== null ? String(prop.formula.number) : '');
     default:
@@ -28,8 +30,21 @@ function getMultiSelectArray(prop) {
   return prop.multi_select.map(s => s.name);
 }
 
-// 1. 抓取食材資料庫
-export async function fetchNotionIngredients() {
+// 取得 checkbox 布林值（支援精準與模糊比對）
+function getBetaOpenFlag(props, keys) {
+  const betaKey =
+    keys.find(k => k === 'Is_Beta_Open') ||
+    keys.find(k => k.toLowerCase() === 'is_beta_open') ||
+    keys.find(k => k.toLowerCase().includes('beta_open') || k.toLowerCase().includes('is_beta'));
+
+  if (!betaKey) return true; // 若資料庫尚未建立該欄位，預設不擋全量
+  const prop = props[betaKey];
+  if (prop?.type === 'checkbox') return Boolean(prop.checkbox);
+  return true;
+}
+
+// 1. 抓取食材資料庫（先行版預設只顯示 Is_Beta_Open 已打勾）
+export async function fetchNotionIngredients({ betaOnly = true } = {}) {
   const token = import.meta.env.VITE_NOTION_TOKEN;
   const databaseId = import.meta.env.VITE_NOTION_DATABASE_ID;
 
@@ -41,23 +56,46 @@ export async function fetchNotionIngredients() {
       ? `/api/proxy?endpoint=${encodeURIComponent(endpoint)}`
       : `/notion-api${endpoint}`;
 
-    const response = await fetch(url, {
+    const requestBody = betaOnly
+      ? {
+          filter: {
+            property: 'Is_Beta_Open',
+            checkbox: { equals: true }
+          }
+        }
+      : {};
+
+    let response = await fetch(url, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
         'Notion-Version': '2022-06-28',
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({})
+      body: JSON.stringify(requestBody)
     });
+
+    // 若 Notion 欄位名稱不是精準的 Is_Beta_Open 導致 400，退回無 filter 查詢再於前端過濾
+    if (!response.ok && betaOnly && response.status === 400) {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Notion-Version': '2022-06-28',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({})
+      });
+    }
 
     if (!response.ok) throw new Error(`Notion 食材 API 連線失敗: ${response.status}`);
 
     const data = await response.json();
 
-    return data.results.map((page, index) => {
+    const mapped = data.results.map((page, index) => {
       const props = page.properties;
       const keys = Object.keys(props);
+      const isBetaOpen = getBetaOpenFlag(props, keys);
 
       const findVal = (keywords) => {
         const matchedKey = keys.find(k => keywords.some(kw => k.toLowerCase().includes(kw.toLowerCase())));
@@ -65,13 +103,13 @@ export async function fetchNotionIngredients() {
       };
 
       const catKey = keys.find(k => k === '食材分類' || k.toLowerCase() === 'category') || keys.find(k => k.includes('食材分類'));
-      const categoryName = catKey ? getPropText(props[catKey]) : '其他類';
+      const categoryName = catKey ? getPropText(props[catKey]) : '未分類';
 
       // 功能分類 (支援 Notion multi_select 多重選單)
       const funcKey = keys.find(k => k.includes('功能分類') || k.includes('功能') || k.includes('保健') || k.toLowerCase().includes('function'));
       const functionCategories = (funcKey && props[funcKey]?.type === 'multi_select')
         ? props[funcKey].multi_select.map(s => s.name)
-        : (funcKey && getPropText(props[funcKey]) ? [getPropText(props[funcKey])] : ['一般保養']);
+        : (funcKey && getPropText(props[funcKey]) ? [getPropText(props[funcKey])] : ['未分類']);
 
       const name = findVal(['食材名稱', '名稱', 'name']) || `未命名食材 ${index + 1}`;
       const englishName = findVal(['英文', 'english', 'eng']) || '';
@@ -120,13 +158,14 @@ export async function fetchNotionIngredients() {
         id: page.id || String(index + 1),
         name,
         englishName,
-        category: categoryName || '其他類',
-        functionCategories: functionCategories.length > 0 ? functionCategories : ['一般保養'],
-        functionCategory: functionCategories[0] || '一般保養',
-        dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '適量',
-        catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '適量',
-        qi: findVal(['四氣', '性味', '屬性', 'qi']) || '平性',
-        flavor: findVal(['五味', '味道', 'flavor']) || '甘',
+        isBetaOpen,
+        category: categoryName || '未分類',
+        functionCategories: functionCategories.length > 0 ? functionCategories : ['未分類'],
+        functionCategory: functionCategories[0] || '未分類',
+        dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '未分類',
+        catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '未分類',
+        qi: findVal(['四氣', '性味', '屬性', 'qi']) || '未分類',
+        flavor: findVal(['五味', '味道', 'flavor']) || '未分類',
         gi: giVal,
         giLevel,
         gl: glVal,
@@ -137,6 +176,8 @@ export async function fetchNotionIngredients() {
         image: imageUrl
       };
     });
+
+    return betaOnly ? mapped.filter(item => item.isBetaOpen) : mapped;
   } catch (error) {
     console.error("讀取 Notion 食材資料發生錯誤:", error);
     return null;
@@ -219,9 +260,9 @@ export async function fetchNotionRecipes() {
   }
 }
 
-// 相容舊版 App.jsx 的具名匯出（回傳陣列以符合解構與 .filter 預期）
-export async function fetchIngredients() {
-  const result = await fetchNotionIngredients();
+// 相容舊版 App.jsx 的具名匯出
+export async function fetchIngredients(options) {
+  const result = await fetchNotionIngredients(options);
   return Array.isArray(result) ? result : [];
 }
 
