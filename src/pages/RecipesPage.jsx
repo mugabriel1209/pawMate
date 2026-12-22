@@ -16,13 +16,32 @@ import {
 
 const WAITLIST_FORM_URL = 'https://forms.gle/Fiq5wfoaMC5UvJTg7';
 
-// 基準：單人 ＋ 1 隻 10kg 中型犬（絕育一般活動係數 1.2、每日 2 餐）
+// 基準：單人 ＋ 1 隻 10kg 中型犬（已結紮成犬參考 1.4、每日 2 餐）
 const BASE_DOG_WEIGHT = 10;
-const BASE_DOG_FACTOR = 1.2;
+const BASE_DOG_FACTOR = 1.4;
 const BASE_DOG_MEALS = 2;
 const BASE_DOG_RER = Math.round(70 * Math.pow(BASE_DOG_WEIGHT, 0.75)); // 394 kcal
-const BASE_DOG_MEAL_KCAL = Math.round((BASE_DOG_RER * BASE_DOG_FACTOR) / BASE_DOG_MEALS); // 236 kcal
-const BASE_DOG_MEAL_GRAMS = Math.round(BASE_DOG_MEAL_KCAL / 1.15); // 約 205g 鮮食
+const BASE_DOG_MEAL_KCAL = Math.round((BASE_DOG_RER * BASE_DOG_FACTOR) / BASE_DOG_MEALS); // 276 kcal
+const BASE_DOG_MEAL_GRAMS = Math.round(BASE_DOG_MEAL_KCAL / 1.15); // 約 240g 鮮食
+
+const FACTOR_OPTIONS = {
+    cat: [
+        { value: 0.9, label: '0.9 減重期 (0.8–1.0)' },
+        { value: 1.0, label: '1.0 低活動量／易胖' },
+        { value: 1.2, label: '1.2 已結紮成貓 (1.2–1.4)' },
+        { value: 1.5, label: '1.5 未結紮成貓 (1.4–1.6)' },
+        { value: 2.5, label: '2.5 成長期幼貓' },
+        { value: 2.0, label: '2.0 懷孕／哺乳參考 (1.6–6.0)' }
+    ],
+    dog: [
+        { value: 1.0, label: '1.0 減重期 (~1.0)' },
+        { value: 1.2, label: '1.2 低活動量／易胖 (1.0–1.4)' },
+        { value: 1.4, label: '1.4 已結紮成犬 (1.4–1.6)' },
+        { value: 1.7, label: '1.7 未結紮成犬 (1.6–1.8)' },
+        { value: 2.5, label: '2.5 成長期幼犬 (2.0–3.0)' },
+        { value: 3.0, label: '3.0 懷孕／哺乳起' }
+    ]
+};
 
 const DEFAULT_PET_PROFILE = {
     name: 'Gabriel',
@@ -163,22 +182,32 @@ export default function RecipesPage({
 
     const isFiltering = onlyMatched && safeBasket.length > 0;
     const canViewProSuite = Boolean(isPro || selectedRecipe?.isDemoOpen);
+    const currentFactorOptions = FACTOR_OPTIONS[calcSpecies] || FACTOR_OPTIONS.cat;
+
+    const handleSpeciesChange = (nextSpecies) => {
+        setCalcSpecies(nextSpecies);
+        const options = FACTOR_OPTIONS[nextSpecies] || FACTOR_OPTIONS.cat;
+        const defaultFactor = nextSpecies === 'dog' ? 1.4 : 1.2;
+        if (!options.some((opt) => opt.value === Number(calcFactor))) {
+            setCalcFactor(defaultFactor);
+        }
+    };
 
     const displayedRecipes = useMemo(() => {
         const withMeta = safeRecipes.map((r, index) => {
             const relatedIds = Array.isArray(r.relatedIngredientIds) ? r.relatedIngredientIds : [];
             const matchCount = relatedIds.filter((id) => basketIds.has(id)).length;
-            const demoRank = r.isDemoOpen ? 0 : 1;
-            return { recipe: r, matchCount, demoRank, index };
+            const isDemo = Boolean(r.isDemoOpen);
+            return { recipe: r, matchCount, isDemo, index };
         });
 
         const filtered = isFiltering
-            ? withMeta.filter((entry) => entry.matchCount > 0)
+            ? withMeta.filter((entry) => entry.isDemo || entry.matchCount > 0)
             : withMeta;
 
         return filtered
             .sort((a, b) => {
-                if (a.demoRank !== b.demoRank) return a.demoRank - b.demoRank;
+                if (a.isDemo !== b.isDemo) return a.isDemo ? -1 : 1;
                 if (isFiltering && a.matchCount !== b.matchCount) {
                     return b.matchCount - a.matchCount;
                 }
@@ -292,9 +321,16 @@ export default function RecipesPage({
     }, [selectedRecipe, safeIngredients, calcSpecies, portionCalc.mealGrams, portionCalc.meals]);
 
     const openRecipeModal = (recipe) => {
-        setCalcSpecies(safePet.species === 'dog' ? 'dog' : 'cat');
+        const nextSpecies = safePet.species === 'dog' ? 'dog' : 'cat';
+        const options = FACTOR_OPTIONS[nextSpecies] || FACTOR_OPTIONS.cat;
+        const profileFactor = Number(safePet.activityFactor);
+        const matchedFactor = options.some((opt) => opt.value === profileFactor)
+            ? profileFactor
+            : (nextSpecies === 'dog' ? 1.4 : 1.2);
+
+        setCalcSpecies(nextSpecies);
         setCalcWeight(Number(safePet.weight) || 4.5);
-        setCalcFactor(Number(safePet.activityFactor) || 1.2);
+        setCalcFactor(matchedFactor);
         setCalcMeals(Number(safePet.mealsPerDay) || 2);
         setSelectedRecipe(recipe);
     };
@@ -343,7 +379,7 @@ export default function RecipesPage({
 
                 {safeBasket.length === 0 ? (
                     <div className="flex items-center justify-between gap-2 text-xs text-gray-500">
-                        <span>尚未勾選食材，目前顯示全部共食食譜（PRO 示範置頂）。</span>
+                        <span>尚未勾選食材，PRO 示範置頂並顯示全部共食食譜。</span>
                         <button
                             type="button"
                             onClick={() => navigate('/ingredients')}
@@ -388,7 +424,7 @@ export default function RecipesPage({
                 <h2 className="text-sm font-bold text-gray-700 flex items-center gap-1.5">
                     <BookOpen className="w-4 h-4 text-amber-700" />
                     {isFiltering
-                        ? `符合所選食材的食譜 (${displayedRecipes.length})`
+                        ? `PRO 示範 ＋ 符合所選食材 (${displayedRecipes.length})`
                         : `人寵共食推薦食譜 (${displayedRecipes.length})`}
                 </h2>
             </div>
@@ -564,7 +600,7 @@ export default function RecipesPage({
                                                 <span className="text-gray-500">毛孩物種</span>
                                                 <select
                                                     value={calcSpecies}
-                                                    onChange={(e) => setCalcSpecies(e.target.value)}
+                                                    onChange={(e) => handleSpeciesChange(e.target.value)}
                                                     className="w-full bg-[#FDFBF7] border border-amber-200 rounded-lg px-2 py-1.5 font-medium"
                                                 >
                                                     <option value="cat">🐱 貓咪</option>
@@ -582,20 +618,21 @@ export default function RecipesPage({
                                                     className="w-full bg-[#FDFBF7] border border-amber-200 rounded-lg px-2 py-1.5 font-medium"
                                                 />
                                             </label>
-                                            <label className="space-y-1">
-                                                <span className="text-gray-500">活動係數</span>
+                                            <label className="col-span-2 space-y-1">
+                                                <span className="text-gray-500">需求因子（AAHA 2021 參考）</span>
                                                 <select
                                                     value={calcFactor}
                                                     onChange={(e) => setCalcFactor(Number(e.target.value))}
                                                     className="w-full bg-[#FDFBF7] border border-amber-200 rounded-lg px-2 py-1.5 font-medium"
                                                 >
-                                                    <option value={1.0}>1.0 熟齡/減重</option>
-                                                    <option value={1.2}>1.2 絕育一般</option>
-                                                    <option value={1.4}>1.4 活動量高</option>
-                                                    <option value={1.6}>1.6 未絕育/成長</option>
+                                                    {currentFactorOptions.map((opt) => (
+                                                        <option key={opt.label} value={opt.value}>
+                                                            {opt.label}
+                                                        </option>
+                                                    ))}
                                                 </select>
                                             </label>
-                                            <label className="space-y-1">
+                                            <label className="col-span-2 space-y-1">
                                                 <span className="text-gray-500">每日餐數</span>
                                                 <select
                                                     value={calcMeals}
@@ -701,7 +738,7 @@ export default function RecipesPage({
                                                 </>
                                             ) : (
                                                 <p className="text-[11px] text-gray-500 bg-amber-50/70 rounded-lg px-2.5 py-2">
-                                                    這道食譜尚未填寫食材份量或關聯食材，補齊後即可自動換算克數。
+                                                    這道食譜在 Notion 尚未填寫食材份量或關聯食材，補齊後即可自動換算克數。
                                                 </p>
                                             )}
                                             <p className="text-[10px] text-gray-400">
@@ -743,7 +780,7 @@ export default function RecipesPage({
                             ) : (
                                 <div className="space-y-2.5 text-xs text-gray-700">
                                     <ul className="space-y-1 text-[11px] text-amber-950">
-                                        <li>・毛孩體重份量計算機（以單人＋10kg 犬基準換算）</li>
+                                        <li>・毛孩體重份量計算機（依 AAHA 2021 貓狗因子換算）</li>
                                         <li>・一鍋拆算與營養分析（單餐／整日建議克數）</li>
                                         <li>・Pro 營養師進階客製調整（犬貓特殊營養建議）</li>
                                     </ul>
