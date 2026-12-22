@@ -42,7 +42,7 @@ export default function PlannerPage({ recipes = [], isPro, weeklyPlan, setWeekly
                         onClick={() => navigate('/mypet')}
                         className="w-full bg-amber-800 hover:bg-amber-900 text-white text-xs py-3 rounded-xl font-bold shadow-md cursor-pointer"
                     >
-                        前往開啟 14 天免費試用體驗
+                        前往開啟體驗客製調整
                     </button>
                 </div>
             </div>
