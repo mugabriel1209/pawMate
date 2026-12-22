@@ -16,6 +16,14 @@ import {
 
 const WAITLIST_FORM_URL = 'https://forms.gle/Fiq5wfoaMC5UvJTg7';
 
+// 基準：單人 ＋ 1 隻 10kg 中型犬（絕育一般活動係數 1.2、每日 2 餐）
+const BASE_DOG_WEIGHT = 10;
+const BASE_DOG_FACTOR = 1.2;
+const BASE_DOG_MEALS = 2;
+const BASE_DOG_RER = Math.round(70 * Math.pow(BASE_DOG_WEIGHT, 0.75)); // 394 kcal
+const BASE_DOG_MEAL_KCAL = Math.round((BASE_DOG_RER * BASE_DOG_FACTOR) / BASE_DOG_MEALS); // 236 kcal
+const BASE_DOG_MEAL_GRAMS = Math.round(BASE_DOG_MEAL_KCAL / 1.15); // 約 205g 鮮食
+
 const DEFAULT_PET_PROFILE = {
     name: 'Gabriel',
     species: 'cat',
@@ -28,52 +36,102 @@ const DEFAULT_PET_PROFILE = {
 
 // 依食材關鍵字提供每 100g 宏量營養估算（僅作鮮食參考）
 const NUTRITION_PER_100G = [
-    { keys: ['雞', '里肌', '胸肉', '嫩雞'], kcal: 120, protein: 23.0, fat: 2.2, carb: 0.0 },
-    { keys: ['牛'], kcal: 185, protein: 20.5, fat: 10.8, carb: 0.0 },
-    { keys: ['鮭魚', '鱒魚'], kcal: 195, protein: 20.0, fat: 12.2, carb: 0.0 },
-    { keys: ['鱸魚', '鯛魚', '魚'], kcal: 105, protein: 19.5, fat: 2.4, carb: 0.0 },
-    { keys: ['豆腐'], kcal: 78, protein: 8.2, fat: 4.5, carb: 2.0 },
-    { keys: ['蛋', '蛋黃'], kcal: 155, protein: 12.6, fat: 10.8, carb: 1.1 },
-    { keys: ['南瓜'], kcal: 34, protein: 1.0, fat: 0.2, carb: 7.8 },
-    { keys: ['地瓜', '紫薯'], kcal: 88, protein: 1.4, fat: 0.2, carb: 20.5 },
-    { keys: ['山藥'], kcal: 84, protein: 2.0, fat: 0.2, carb: 19.0 },
-    { keys: ['馬鈴薯'], kcal: 77, protein: 2.0, fat: 0.1, carb: 17.5 },
-    { keys: ['栗子'], kcal: 170, protein: 3.1, fat: 1.3, carb: 36.5 },
-    { keys: ['米飯', '飯'], kcal: 130, protein: 2.5, fat: 0.3, carb: 28.5 },
-    { keys: ['紅蘿蔔', '胡蘿蔔'], kcal: 41, protein: 0.9, fat: 0.2, carb: 9.6 },
-    { keys: ['青花菜', '花椰菜', '蔬菜', '白菜'], kcal: 30, protein: 2.6, fat: 0.4, carb: 5.2 },
-    { keys: ['紅棗', '枸杞', '黃耆', '茯苓'], kcal: 140, protein: 4.5, fat: 0.8, carb: 30.0 }
+    { keys: ['雞', '里肌', '胸肉', '嫩雞'], kcal: 120, protein: 23.0, fat: 2.2, carb: 0.0, group: 'protein' },
+    { keys: ['牛'], kcal: 185, protein: 20.5, fat: 10.8, carb: 0.0, group: 'protein' },
+    { keys: ['鮭魚', '鱒魚'], kcal: 195, protein: 20.0, fat: 12.2, carb: 0.0, group: 'protein' },
+    { keys: ['鱸魚', '鯛魚', '鱈魚', '魚'], kcal: 105, protein: 19.5, fat: 2.4, carb: 0.0, group: 'protein' },
+    { keys: ['豆腐'], kcal: 78, protein: 8.2, fat: 4.5, carb: 2.0, group: 'protein' },
+    { keys: ['蛋', '蛋黃'], kcal: 155, protein: 12.6, fat: 10.8, carb: 1.1, group: 'protein' },
+    { keys: ['南瓜'], kcal: 34, protein: 1.0, fat: 0.2, carb: 7.8, group: 'carb' },
+    { keys: ['地瓜', '紫薯'], kcal: 88, protein: 1.4, fat: 0.2, carb: 20.5, group: 'carb' },
+    { keys: ['山藥'], kcal: 84, protein: 2.0, fat: 0.2, carb: 19.0, group: 'carb' },
+    { keys: ['馬鈴薯'], kcal: 77, protein: 2.0, fat: 0.1, carb: 17.5, group: 'carb' },
+    { keys: ['栗子'], kcal: 170, protein: 3.1, fat: 1.3, carb: 36.5, group: 'carb' },
+    { keys: ['米飯', '飯', '燕麥'], kcal: 130, protein: 2.5, fat: 0.3, carb: 28.5, group: 'carb' },
+    { keys: ['紅蘿蔔', '胡蘿蔔', '蘿蔔'], kcal: 41, protein: 0.9, fat: 0.2, carb: 9.6, group: 'veg' },
+    { keys: ['青花菜', '花椰菜', '蔬菜', '白菜', '冬瓜', '黑木耳'], kcal: 30, protein: 2.6, fat: 0.4, carb: 5.2, group: 'veg' },
+    { keys: ['紅棗', '枸杞', '黃耆', '茯苓'], kcal: 140, protein: 4.5, fat: 0.8, carb: 30.0, group: 'herb' }
 ];
 
-function parseIngredientLines(ingredientsList = '') {
-    const lines = String(ingredientsList || '')
-        .split(/\r?\n|；|;/)
-        .map((line) => line.trim())
-        .filter(Boolean);
+function getNutritionProfile(text = '') {
+    const lower = String(text || '').toLowerCase();
+    return (
+        NUTRITION_PER_100G.find((entry) => entry.keys.some((k) => lower.includes(k))) || {
+            kcal: 95,
+            protein: 8.0,
+            fat: 3.0,
+            carb: 8.5,
+            group: 'veg'
+        }
+    );
+}
 
-    return lines.map((line, idx) => {
-        const match = line.match(/(\d+(?:\.\d+)?)\s*(g|克|ml|毫升)/i);
-        const baseGrams = match ? parseFloat(match[1]) : 50;
-        const lower = line.toLowerCase();
-        const profile =
-            NUTRITION_PER_100G.find((entry) => entry.keys.some((k) => lower.includes(k))) || {
-                kcal: 85,
-                protein: 5.0,
-                fat: 2.5,
-                carb: 10.0
+// 依物種與食材分類，計算權重（貓咪高蛋白低碳水；狗狗均衡）
+function getSpeciesGroupWeight(species, group) {
+    if (species === 'cat') {
+        if (group === 'protein') return 0.85;
+        if (group === 'carb') return 0.08;
+        if (group === 'veg') return 0.07;
+        return 0.02;
+    }
+    if (group === 'protein') return 0.65;
+    if (group === 'carb') return 0.20;
+    if (group === 'veg') return 0.13;
+    return 0.02;
+}
+
+function buildIngredientItems(recipe, ingredients = [], species = 'cat') {
+    const rawList = String(recipe?.ingredientsList || '').trim();
+    if (rawList) {
+        const lines = rawList
+            .split(/\r?\n|；|;/)
+            .map((line) => line.trim())
+            .filter(Boolean);
+
+        return lines.map((line, idx) => {
+            const match = line.match(/(\d+(?:\.\d+)?)\s*(g|克|ml|毫升)/i);
+            const profile = getNutritionProfile(line);
+            const potGrams = match
+                ? parseFloat(match[1])
+                : getSpeciesGroupWeight(species, profile.group) * 100;
+
+            return {
+                id: `${idx}-${line.slice(0, 12)}`,
+                raw: line,
+                potGrams,
+                group: profile.group,
+                profile
             };
+        });
+    }
 
-        return {
-            id: `${idx}-${line.slice(0, 12)}`,
-            raw: line,
-            baseGrams,
-            profile
-        };
-    });
+    // 備援：若 Notion 食譜份量欄位為空，改用關聯食材反查並依物種比例分配
+    const relatedIds = Array.isArray(recipe?.relatedIngredientIds)
+        ? recipe.relatedIngredientIds
+        : [];
+    if (!relatedIds.length || !Array.isArray(ingredients) || !ingredients.length) {
+        return [];
+    }
+
+    const byId = new Map(ingredients.map((ing) => [ing.id, ing]));
+    return relatedIds
+        .map((id) => byId.get(id))
+        .filter(Boolean)
+        .map((ing, idx) => {
+            const profile = getNutritionProfile(`${ing.name} ${ing.category || ''}`);
+            return {
+                id: `${ing.id}-${idx}`,
+                raw: ing.name,
+                potGrams: getSpeciesGroupWeight(species, profile.group) * 100,
+                group: profile.group,
+                profile
+            };
+        });
 }
 
 export default function RecipesPage({
     recipes = [],
+    ingredients = [],
     basket = [],
     setBasket,
     isPro = false,
@@ -90,6 +148,7 @@ export default function RecipesPage({
     const [calcMeals, setCalcMeals] = useState(Number(safePet.mealsPerDay) || 2);
 
     const safeRecipes = Array.isArray(recipes) ? recipes : [];
+    const safeIngredients = Array.isArray(ingredients) ? ingredients : [];
     const safeBasket = Array.isArray(basket) ? basket : [];
     const basketIds = useMemo(() => new Set(safeBasket.map((b) => b.id)), [safeBasket]);
 
@@ -119,6 +178,7 @@ export default function RecipesPage({
             .map((entry) => entry.recipe);
     }, [safeRecipes, isFiltering, basketIds]);
 
+    // 計算使用者毛孩單餐熱量／克數，以及相對於「10kg 中型犬基準」的縮放倍率
     const portionCalc = useMemo(() => {
         const weight = Math.max(0.5, Number(calcWeight) || 4.5);
         const factor = Math.max(0.6, Number(calcFactor) || 1.2);
@@ -128,16 +188,47 @@ export default function RecipesPage({
         const dailyKcal = Math.round(rer * factor);
         const mealKcal = Math.round(dailyKcal / meals);
         const mealGrams = Math.round(mealKcal / 1.15);
+        const ratioToBaseDog = mealGrams / BASE_DOG_MEAL_GRAMS;
 
-        return { rer, dailyKcal, mealKcal, mealGrams, meals };
+        return {
+            rer,
+            dailyKcal,
+            mealKcal,
+            mealGrams,
+            meals,
+            ratioToBaseDog
+        };
     }, [calcWeight, calcFactor, calcMeals]);
 
+    // 以「單人＋10kg 中型犬」基準拆算：先抓出 10kg 狗狗比例，再換算使用者毛孩與人類份量
     const nutritionAnalysis = useMemo(() => {
         if (!selectedRecipe) return null;
 
-        const items = parseIngredientLines(selectedRecipe.ingredientsList);
-        const baseTotalGrams = items.reduce((sum, it) => sum + it.baseGrams, 0) || 100;
-        const scale = portionCalc.mealGrams / baseTotalGrams;
+        const items = buildIngredientItems(selectedRecipe, safeIngredients, calcSpecies);
+        if (!items.length) {
+            return {
+                hasData: false,
+                scaledItems: [],
+                totalPotGrams: 0,
+                humanGrams: 0,
+                totalKcal: 0,
+                proteinG: '0.0',
+                fatG: '0.0',
+                carbG: '0.0',
+                proteinPct: 0,
+                fatPct: 0,
+                carbPct: 0
+            };
+        }
+
+        const totalPotGrams = items.reduce((sum, it) => sum + it.potGrams, 0) || 100;
+        // 若一鍋總重高於 10kg 狗狗單餐基準，其餘視為「單人份」
+        const baseDogShare = Math.min(1, BASE_DOG_MEAL_GRAMS / totalPotGrams);
+        const humanGrams = Math.max(0, Math.round(totalPotGrams - totalPotGrams * baseDogShare));
+
+        // 依使用者毛孩物種權重重新微調食材比例
+        const weightedSum =
+            items.reduce((sum, it) => sum + it.potGrams * getSpeciesGroupWeight(calcSpecies, it.group), 0) || 1;
 
         let totalKcal = 0;
         let proteinG = 0;
@@ -145,8 +236,10 @@ export default function RecipesPage({
         let carbG = 0;
 
         const scaledItems = items.map((it) => {
-            const grams = Math.round(it.baseGrams * scale);
+            const speciesShare = (it.potGrams * getSpeciesGroupWeight(calcSpecies, it.group)) / weightedSum;
+            const grams = Math.max(1, Math.round(portionCalc.mealGrams * speciesShare));
             const ratio = grams / 100;
+
             const kcal = it.profile.kcal * ratio;
             const p = it.profile.protein * ratio;
             const f = it.profile.fat * ratio;
@@ -161,6 +254,7 @@ export default function RecipesPage({
                 id: it.id,
                 raw: it.raw,
                 grams,
+                dailyGrams: grams * portionCalc.meals,
                 kcal: Math.round(kcal)
             };
         });
@@ -173,7 +267,10 @@ export default function RecipesPage({
         const fatPct = Math.round((fKcal / macroKcalSum) * 100);
 
         return {
+            hasData: true,
             scaledItems,
+            totalPotGrams: Math.round(totalPotGrams),
+            humanGrams,
             totalKcal: Math.round(totalKcal),
             proteinG: proteinG.toFixed(1),
             fatG: fatG.toFixed(1),
@@ -182,7 +279,7 @@ export default function RecipesPage({
             fatPct,
             carbPct: Math.max(0, 100 - proteinPct - fatPct)
         };
-    }, [selectedRecipe, portionCalc.mealGrams]);
+    }, [selectedRecipe, safeIngredients, calcSpecies, portionCalc.mealGrams, portionCalc.meals]);
 
     const openRecipeModal = (recipe) => {
         setCalcSpecies(safePet.species === 'dog' ? 'dog' : 'cat');
@@ -266,8 +363,8 @@ export default function RecipesPage({
                 </p>
                 <div className="space-y-1.5 text-gray-700">
                     <p>
-                        <strong className="text-amber-900 font-bold">1. 鮮食定位：</strong>
-                        人寵共食料理屬於「無添加營養補充粉」的天然鮮食。
+                        <strong className="text-amber-900 font-bold">1. 鮮食基準：</strong>
+                        食譜原清單以「單人 ＋ 1 隻 10kg 中型犬」為基準，屬於無添加營養補充粉之天然鮮食。
                     </p>
                     <p>
                         <strong className="text-amber-900 font-bold">2. 安全禁忌再確認：</strong>
@@ -376,7 +473,7 @@ export default function RecipesPage({
 
                                     {recipe.ingredientsList && (
                                         <div className="bg-gray-50 p-3 rounded-xl text-xs text-gray-700 space-y-1">
-                                            <p className="font-bold text-gray-800">🥗 基準食材份量：</p>
+                                            <p className="font-bold text-gray-800">🥗 基準食材（單人＋10kg 犬）：</p>
                                             <p className="leading-relaxed whitespace-pre-line">
                                                 {recipe.ingredientsList}
                                             </p>
@@ -397,7 +494,7 @@ export default function RecipesPage({
                 </div>
             )}
 
-            {/* 食譜詳情彈窗（含烹調步驟、分鍋小撇步、PRO 三合一功能） */}
+            {/* 食譜詳情彈窗 */}
             {selectedRecipe && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
                     <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl max-h-[85vh] overflow-y-auto">
@@ -428,7 +525,7 @@ export default function RecipesPage({
                             </div>
                         )}
 
-                        {/* PRO 完整套件：Is_Demo_Open 勾選時直接開放體驗 */}
+                        {/* PRO 完整套件 */}
                         <div className="border border-amber-300/90 bg-gradient-to-br from-amber-50/90 to-yellow-50/60 rounded-2xl p-3.5 space-y-3.5">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
@@ -448,9 +545,12 @@ export default function RecipesPage({
                                             <Calculator className="w-3.5 h-3.5 text-amber-700" />
                                             毛孩體重份量計算機
                                         </p>
+                                        <p className="text-[10px] text-gray-500 bg-amber-50/70 px-2 py-1 rounded-lg">
+                                            食譜基準：單人 ＋ 10kg 中型犬（單餐約 {BASE_DOG_MEAL_GRAMS}g）
+                                        </p>
                                         <div className="grid grid-cols-2 gap-2 text-[11px]">
                                             <label className="space-y-1">
-                                                <span className="text-gray-500">物種</span>
+                                                <span className="text-gray-500">毛孩物種</span>
                                                 <select
                                                     value={calcSpecies}
                                                     onChange={(e) => setCalcSpecies(e.target.value)}
@@ -498,63 +598,98 @@ export default function RecipesPage({
                                             </label>
                                         </div>
 
-                                        <div className="bg-emerald-50 border border-emerald-200/80 rounded-lg p-2.5 flex items-center justify-between">
-                                            <div>
-                                                <p className="text-[10px] text-emerald-800">
-                                                    RER {portionCalc.rer} kcal ・ 每日 {portionCalc.dailyKcal} kcal
-                                                </p>
-                                                <p className="text-[11px] font-bold text-emerald-950">
-                                                    {calcSpecies === 'dog' ? '🐶' : '🐱'} 本餐建議鮮食總重
-                                                </p>
+                                        <div className="bg-emerald-50 border border-emerald-200/80 rounded-lg p-2.5 space-y-1">
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <p className="text-[10px] text-emerald-800">
+                                                        RER {portionCalc.rer} kcal ・ 每日 {portionCalc.dailyKcal} kcal
+                                                    </p>
+                                                    <p className="text-[11px] font-bold text-emerald-950">
+                                                        {calcSpecies === 'dog' ? '🐶' : '🐱'} 本餐建議鮮食總重
+                                                    </p>
+                                                </div>
+                                                <span className="text-base font-extrabold text-emerald-800">
+                                                    約 {portionCalc.mealGrams} g
+                                                </span>
                                             </div>
-                                            <span className="text-base font-extrabold text-emerald-800">
-                                                約 {portionCalc.mealGrams} g
-                                            </span>
+                                            <p className="text-[10px] text-emerald-800/90">
+                                                約為 10kg 基準犬份量的 <strong>{portionCalc.ratioToBaseDog.toFixed(2)}</strong> 倍
+                                            </p>
                                         </div>
                                     </div>
 
-                                    {/* B. 完整營養成分分析 */}
+                                    {/* B. 食材建議克數與營養成分分析 */}
                                     {nutritionAnalysis && (
                                         <div className="bg-white/90 border border-amber-200/70 rounded-xl p-3 space-y-2">
                                             <div className="flex items-center justify-between">
                                                 <p className="font-bold text-amber-950 flex items-center gap-1.5">
                                                     <PieChart className="w-3.5 h-3.5 text-amber-700" />
-                                                    完整營養成分分析（單餐估算）
+                                                    一鍋拆算與營養分析
                                                 </p>
                                                 <span className="text-[10px] text-gray-500">
-                                                    約 {nutritionAnalysis.totalKcal} kcal
+                                                    {nutritionAnalysis.hasData
+                                                        ? `單餐約 ${nutritionAnalysis.totalKcal} kcal`
+                                                        : '尚無份量資料'}
                                                 </span>
                                             </div>
 
-                                            <div className="grid grid-cols-3 gap-1.5 text-center text-[11px]">
-                                                <div className="bg-amber-50 rounded-lg p-1.5">
-                                                    <p className="text-gray-500 text-[10px]">蛋白質</p>
-                                                    <p className="font-bold text-amber-950">
-                                                        {nutritionAnalysis.proteinG}g ({nutritionAnalysis.proteinPct}%)
-                                                    </p>
-                                                </div>
-                                                <div className="bg-orange-50 rounded-lg p-1.5">
-                                                    <p className="text-gray-500 text-[10px]">脂肪</p>
-                                                    <p className="font-bold text-orange-950">
-                                                        {nutritionAnalysis.fatG}g ({nutritionAnalysis.fatPct}%)
-                                                    </p>
-                                                </div>
-                                                <div className="bg-emerald-50 rounded-lg p-1.5">
-                                                    <p className="text-gray-500 text-[10px]">碳水</p>
-                                                    <p className="font-bold text-emerald-950">
-                                                        {nutritionAnalysis.carbG}g ({nutritionAnalysis.carbPct}%)
-                                                    </p>
-                                                </div>
-                                            </div>
+                                            {nutritionAnalysis.hasData ? (
+                                                <>
+                                                    <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                                                        <div className="bg-amber-50 border border-amber-200/60 rounded-lg px-2 py-1.5">
+                                                            <p className="text-gray-500">一鍋原總重</p>
+                                                            <p className="font-bold text-amber-950">約 {nutritionAnalysis.totalPotGrams} g</p>
+                                                        </div>
+                                                        <div className="bg-orange-50 border border-orange-200/60 rounded-lg px-2 py-1.5">
+                                                            <p className="text-gray-500">扣除基準犬後人類份</p>
+                                                            <p className="font-bold text-orange-950">約 {nutritionAnalysis.humanGrams} g</p>
+                                                        </div>
+                                                    </div>
 
-                                            {nutritionAnalysis.scaledItems.length > 0 && (
-                                                <div className="text-[11px] text-gray-600 space-y-0.5 pt-1 border-t border-gray-100">
-                                                    {nutritionAnalysis.scaledItems.map((it) => (
-                                                        <p key={it.id} className="truncate">
-                                                            ・{it.raw} → 約 <strong className="text-gray-900">{it.grams}g</strong>
-                                                        </p>
-                                                    ))}
-                                                </div>
+                                                    <div className="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+                                                        <div className="bg-amber-50 rounded-lg p-1.5">
+                                                            <p className="text-gray-500 text-[10px]">蛋白質</p>
+                                                            <p className="font-bold text-amber-950">
+                                                                {nutritionAnalysis.proteinG}g ({nutritionAnalysis.proteinPct}%)
+                                                            </p>
+                                                        </div>
+                                                        <div className="bg-orange-50 rounded-lg p-1.5">
+                                                            <p className="text-gray-500 text-[10px]">脂肪</p>
+                                                            <p className="font-bold text-orange-950">
+                                                                {nutritionAnalysis.fatG}g ({nutritionAnalysis.fatPct}%)
+                                                            </p>
+                                                        </div>
+                                                        <div className="bg-emerald-50 rounded-lg p-1.5">
+                                                            <p className="text-gray-500 text-[10px]">碳水</p>
+                                                            <p className="font-bold text-emerald-950">
+                                                                {nutritionAnalysis.carbG}g ({nutritionAnalysis.carbPct}%)
+                                                            </p>
+                                                        </div>
+                                                    </div>
+
+                                                    {nutritionAnalysis.scaledItems.length > 0 && (
+                                                        <div className="text-[11px] text-gray-700 space-y-1 pt-1.5 border-t border-gray-100">
+                                                            <p className="text-[10px] font-bold text-amber-900">
+                                                                先撈出給 {calcSpecies === 'dog' ? '狗狗' : '貓咪'} {calcWeight}kg（單餐／整日）
+                                                            </p>
+                                                            {nutritionAnalysis.scaledItems.map((it) => (
+                                                                <div
+                                                                    key={it.id}
+                                                                    className="flex items-center justify-between gap-2 bg-[#FDFBF7] px-2 py-1 rounded-lg"
+                                                                >
+                                                                    <span className="truncate">{it.raw}</span>
+                                                                    <span className="shrink-0 font-bold text-amber-950">
+                                                                        {it.grams}g <span className="text-[10px] font-normal text-gray-500">/ 日 {it.dailyGrams}g</span>
+                                                                    </span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <p className="text-[11px] text-gray-500 bg-amber-50/70 rounded-lg px-2.5 py-2">
+                                                    這道食譜尚未填寫食材份量或關聯食材，補齊後即可自動換算克數。
+                                                </p>
                                             )}
                                             <p className="text-[10px] text-gray-400">
                                                 ※ 為天然鮮食成分估算值，不含額外營養補充粉；慢性病毛孩請先諮詢獸醫師。
@@ -595,8 +730,8 @@ export default function RecipesPage({
                             ) : (
                                 <div className="space-y-2.5 text-xs text-gray-700">
                                     <ul className="space-y-1 text-[11px] text-amber-950">
-                                        <li>・毛孩體重份量計算機（RER / DER 與單餐建議克數）</li>
-                                        <li>・完整營養成分分析（蛋白質、脂肪、碳水佔比與食材等比克數）</li>
+                                        <li>・毛孩體重份量計算機（以單人＋10kg 犬基準換算）</li>
+                                        <li>・一鍋拆算與營養分析（單餐／整日建議克數）</li>
                                         <li>・Pro 營養師進階客製調整（犬貓特殊營養建議）</li>
                                     </ul>
                                     <a
