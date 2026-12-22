@@ -81,10 +81,18 @@ function getSpeciesGroupWeight(species, group) {
     return 0.02;
 }
 
+function getRecipeIngredientText(recipe) {
+    return String(
+        recipe?.ingredientsList ||
+        recipe?.ingredients_list ||
+        recipe?.ingredients ||
+        ''
+    ).trim();
+}
+
 function buildIngredientItems(recipe, ingredients = [], species = 'cat') {
-    const rawList = String(recipe?.ingredientsList || '').trim();
+    const rawList = getRecipeIngredientText(recipe);
     if (rawList) {
-        // 支援換行、分號、半形逗號、全形逗號、頓號分隔
         const lines = rawList
             .split(/\r?\n|；|;|,|，|、/)
             .map((line) => line.trim())
@@ -224,7 +232,6 @@ export default function RecipesPage({
         const baseDogShare = Math.min(1, BASE_DOG_MEAL_GRAMS / totalPotGrams);
         const humanGrams = Math.max(0, Math.round(totalPotGrams - totalPotGrams * baseDogShare));
 
-        // 依基準清單各食材佔比等比縮放，讓使用者清楚看到「原本克數 → 建議撈出克數」
         const scale = portionCalc.mealGrams / Math.min(totalPotGrams, BASE_DOG_MEAL_GRAMS || totalPotGrams);
         const solidItems = items.filter((it) => it.group !== 'water');
         const solidPotSum = solidItems.reduce((sum, it) => sum + it.potGrams, 0) || totalPotGrams;
@@ -419,6 +426,7 @@ export default function RecipesPage({
                             ? recipe.relatedIngredientIds
                             : [];
                         const matchedCount = relatedIds.filter((id) => basketIds.has(id)).length;
+                        const ingredientText = getRecipeIngredientText(recipe);
 
                         return (
                             <div
@@ -474,11 +482,11 @@ export default function RecipesPage({
                                         </p>
                                     )}
 
-                                    {recipe.ingredientsList && (
+                                    {ingredientText && (
                                         <div className="bg-gray-50 p-3 rounded-xl text-xs text-gray-700 space-y-1">
                                             <p className="font-bold text-gray-800">🥗 基準食材（單人＋10kg 犬）：</p>
                                             <p className="leading-relaxed whitespace-pre-line">
-                                                {recipe.ingredientsList}
+                                                {ingredientText}
                                             </p>
                                         </div>
                                     )}
@@ -553,7 +561,7 @@ export default function RecipesPage({
                                         </p>
                                         <div className="grid grid-cols-2 gap-2 text-[11px]">
                                             <label className="space-y-1">
-                                                <span className="text-gray-500">物種</span>
+                                                <span className="text-gray-500">毛孩物種</span>
                                                 <select
                                                     value={calcSpecies}
                                                     onChange={(e) => setCalcSpecies(e.target.value)}
@@ -693,7 +701,7 @@ export default function RecipesPage({
                                                 </>
                                             ) : (
                                                 <p className="text-[11px] text-gray-500 bg-amber-50/70 rounded-lg px-2.5 py-2">
-                                                    這道食譜在 Notion 尚未填寫食材份量或關聯食材，補齊後即可自動換算克數。
+                                                    這道食譜尚未填寫食材份量或關聯食材，補齊後即可自動換算克數。
                                                 </p>
                                             )}
                                             <p className="text-[10px] text-gray-400">

@@ -14,11 +14,27 @@ function getPropText(prop) {
     case 'status':
       return prop.status?.name || '';
     case 'number':
-      return prop.number !== null ? String(prop.number) : '';
+      return prop.number !== null && prop.number !== undefined ? String(prop.number) : '';
     case 'checkbox':
       return prop.checkbox ? 'true' : 'false';
     case 'formula':
+      if (prop.formula?.type === 'string') return prop.formula.string || '';
+      if (prop.formula?.type === 'number' && prop.formula.number !== null) {
+        return String(prop.formula.number);
+      }
       return prop.formula?.string || (prop.formula?.number !== null ? String(prop.formula.number) : '');
+    case 'rollup': {
+      if (prop.rollup?.type === 'array' && Array.isArray(prop.rollup.array)) {
+        return prop.rollup.array
+          .map(item => getPropText(item))
+          .filter(Boolean)
+          .join('、');
+      }
+      if (prop.rollup?.type === 'number' && prop.rollup.number !== null) {
+        return String(prop.rollup.number);
+      }
+      return '';
+    }
     default:
       return '';
   }
@@ -107,18 +123,25 @@ export async function fetchNotionIngredients({ betaOnly = true } = {}) {
         return matchedKey ? getPropText(props[matchedKey]) : '';
       };
 
-      const catKey = keys.find(k => k === '食材分類' || k.toLowerCase() === 'category') || keys.find(k => k.includes('食材分類'));
-      const categoryName = catKey ? getPropText(props[catKey]) : '未分類';
+      const catKey =
+        keys.find(k => k.trim() === '食材分類' || k.trim().toLowerCase() === 'category') ||
+        keys.find(k => k.includes('食材分類'));
+      const categoryName = catKey ? getPropText(props[catKey]) : '其他類';
 
-      const funcKey = keys.find(k => k.includes('功能分類') || k.includes('功能') || k.includes('保健') || k.toLowerCase().includes('function'));
-      const functionCategories = (funcKey && props[funcKey]?.type === 'multi_select')
-        ? props[funcKey].multi_select.map(s => s.name)
-        : (funcKey && getPropText(props[funcKey]) ? [getPropText(props[funcKey])] : ['未分類']);
+      const funcKey = keys.find(
+        k => k.includes('功能分類') || k.includes('功能') || k.includes('保健') || k.toLowerCase().includes('function')
+      );
+      const functionCategories =
+        funcKey && props[funcKey]?.type === 'multi_select'
+          ? props[funcKey].multi_select.map(s => s.name)
+          : funcKey && getPropText(props[funcKey])
+            ? [getPropText(props[funcKey])]
+            : ['一般保養'];
 
       const name = findVal(['食材名稱', '名稱', 'name']) || `未命名食材 ${index + 1}`;
       const englishName = findVal(['英文', 'english', 'eng']) || '';
 
-      let imageUrl = "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300";
+      let imageUrl = 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300';
       if (englishName) {
         const cleanEngName = englishName.trim().toLowerCase().replace(/\s+/g, '-');
         imageUrl = `/images/ingredients/${cleanEngName}.jpg`;
@@ -136,21 +159,23 @@ export async function fetchNotionIngredients({ betaOnly = true } = {}) {
       const giNum = parseFloat(giVal) || 0;
       const glNum = parseFloat(glVal) || 0;
 
-      let giLevel = '';
+      let giLevel = '🟢 低GI';
       if (giVal !== '' && !isNaN(giNum)) {
         if (giNum <= 55) giLevel = '🟢 低GI';
         else if (giNum <= 69) giLevel = '🟡 中GI';
         else giLevel = '🔴 高GI';
       }
 
-      let glLevel = '';
+      let glLevel = '🟢 低GL';
       if (glVal !== '' && !isNaN(glNum)) {
         if (glNum <= 10) glLevel = '🟢 低GL';
         else if (glNum <= 19) glLevel = '🟡 中GL';
         else glLevel = '🔴 高GL';
       }
 
-      const warningKey = keys.find(k => k.includes('警') || k.includes('禁') || k.includes('風險') || k.toLowerCase().includes('warn'));
+      const warningKey = keys.find(
+        k => k.includes('警') || k.includes('禁') || k.includes('風險') || k.toLowerCase().includes('warn')
+      );
       let warnings = [];
       if (warningKey && props[warningKey]?.multi_select) {
         warnings = props[warningKey].multi_select.map(w => `⚠️ ${w.name}`);
@@ -163,13 +188,13 @@ export async function fetchNotionIngredients({ betaOnly = true } = {}) {
         name,
         englishName,
         isBetaOpen,
-        category: categoryName || '未分類',
-        functionCategories: functionCategories.length > 0 ? functionCategories : ['未分類'],
-        functionCategory: functionCategories[0] || '未分類',
-        dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '未分類',
-        catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '未分類',
-        qi: findVal(['四氣', '性味', '屬性', 'qi']) || '未分類',
-        flavor: findVal(['五味', '味道', 'flavor']) || '未分類',
+        category: categoryName || '未填寫',
+        functionCategories: functionCategories.length > 0 ? functionCategories : ['未填寫'],
+        functionCategory: functionCategories[0] || '一未填寫',
+        dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '未填寫',
+        catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '未填寫',
+        qi: findVal(['四氣', '性味', '屬性', 'qi']) || '未填寫',
+        flavor: findVal(['五味', '味道', 'flavor']) || '未填寫',
         gi: giVal,
         giLevel,
         gl: glVal,
@@ -183,7 +208,7 @@ export async function fetchNotionIngredients({ betaOnly = true } = {}) {
 
     return betaOnly ? mapped.filter(item => item.isBetaOpen) : mapped;
   } catch (error) {
-    console.error("讀取 Notion 食材資料發生錯誤:", error);
+    console.error('讀取 Notion 食材資料發生錯誤:', error);
     return null;
   }
 }
@@ -242,7 +267,7 @@ export async function fetchNotionRecipes({ isPro = false } = {}) {
       const title = findVal(['食譜名稱', '名稱', 'title', 'name']) || `未命名食譜 ${index + 1}`;
       const englishCode = findVal(['英文代號', '英文', 'english', 'code']) || '';
 
-      let imageUrl = "https://images.unsplash.com/photo-1545231095-3f2847990176?w=600";
+      let imageUrl = 'https://images.unsplash.com/photo-1545231095-3f2847990176?w=600';
       if (englishCode) {
         const cleanCode = englishCode.trim().toLowerCase().replace(/\s+/g, '-');
         imageUrl = `/images/recipes/${cleanCode}.jpg`;
@@ -257,6 +282,15 @@ export async function fetchNotionRecipes({ isPro = false } = {}) {
       const relationKey = keys.find(k => props[k]?.type === 'relation');
       const relatedIngredientIds = relationKey ? props[relationKey].relation.map(r => r.id) : [];
 
+      // 精準比對「食材份量清單 / 食材分量清單」，再退回包含「份量 / 分量 / 食材清單」的欄位
+      const ingredientListKey =
+        keys.find(k => k.trim() === '食材份量清單' || k.trim() === '食材分量清單') ||
+        keys.find(k => k.includes('份量') || k.includes('分量') || k.includes('食材清單'));
+
+      const ingredientsList = ingredientListKey
+        ? getPropText(props[ingredientListKey])
+        : (findVal(['食材份量清單', '食材分量清單', '份量', '分量', '食材']) || '');
+
       return {
         id: page.id || String(index + 1),
         title,
@@ -268,7 +302,7 @@ export async function fetchNotionRecipes({ isPro = false } = {}) {
         healthClaims,
         target,
         relatedIngredientIds,
-        ingredientsList: findVal(['食材份量清單', '份量', '食材']) || '',
+        ingredientsList,
         coDiningTip: findVal(['分鍋', '小撇步', 'tip']) || '起鍋前先盛出無調味寵物份量，人類份量再依喜好調味。',
         steps: findVal(['烹調步驟', '步驟', 'step']) || '',
         dogSpecialNeeds: findVal(['狗狗特殊營養需求', '狗狗特殊', 'dogSpecial']) || '',
@@ -279,7 +313,7 @@ export async function fetchNotionRecipes({ isPro = false } = {}) {
     // 先行版只顯示 Is_Beta_Open；PRO 版顯示 Is_Beta_Open 或 Is_Demo_Open
     return mapped.filter(recipe => (isPro ? (recipe.isBetaOpen || recipe.isDemoOpen) : recipe.isBetaOpen));
   } catch (error) {
-    console.error("讀取 Notion 食譜資料發生錯誤:", error);
+    console.error('讀取 Notion 食譜資料發生錯誤:', error);
     return null;
   }
 }
