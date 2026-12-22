@@ -30,17 +30,17 @@ function getMultiSelectArray(prop) {
   return prop.multi_select.map(s => s.name);
 }
 
-// 取得 checkbox 布林值（支援精準與模糊比對）
-function getBetaOpenFlag(props, keys) {
-  const betaKey =
-    keys.find(k => k === 'Is_Beta_Open') ||
-    keys.find(k => k.toLowerCase() === 'is_beta_open') ||
-    keys.find(k => k.toLowerCase().includes('beta_open') || k.toLowerCase().includes('is_beta'));
+// 取得指定 checkbox 欄位布林值
+function getCheckboxFlag(props, keys, exactNames, fallbackKeywords, defaultValue = true) {
+  const matchedKey =
+    keys.find(k => exactNames.includes(k)) ||
+    keys.find(k => exactNames.some(n => k.toLowerCase() === n.toLowerCase())) ||
+    keys.find(k => fallbackKeywords.some(kw => k.toLowerCase().includes(kw.toLowerCase())));
 
-  if (!betaKey) return true; // 若資料庫尚未建立該欄位，預設不擋全量
-  const prop = props[betaKey];
+  if (!matchedKey) return defaultValue;
+  const prop = props[matchedKey];
   if (prop?.type === 'checkbox') return Boolean(prop.checkbox);
-  return true;
+  return defaultValue;
 }
 
 // 1. 抓取食材資料庫（先行版預設只顯示 Is_Beta_Open 已打勾）
@@ -75,7 +75,6 @@ export async function fetchNotionIngredients({ betaOnly = true } = {}) {
       body: JSON.stringify(requestBody)
     });
 
-    // 若 Notion 欄位名稱不是精準的 Is_Beta_Open 導致 400，退回無 filter 查詢再於前端過濾
     if (!response.ok && betaOnly && response.status === 400) {
       response = await fetch(url, {
         method: 'POST',
@@ -95,7 +94,13 @@ export async function fetchNotionIngredients({ betaOnly = true } = {}) {
     const mapped = data.results.map((page, index) => {
       const props = page.properties;
       const keys = Object.keys(props);
-      const isBetaOpen = getBetaOpenFlag(props, keys);
+      const isBetaOpen = getCheckboxFlag(
+        props,
+        keys,
+        ['Is_Beta_Open'],
+        ['beta_open', 'is_beta'],
+        true
+      );
 
       const findVal = (keywords) => {
         const matchedKey = keys.find(k => keywords.some(kw => k.toLowerCase().includes(kw.toLowerCase())));
@@ -105,7 +110,6 @@ export async function fetchNotionIngredients({ betaOnly = true } = {}) {
       const catKey = keys.find(k => k === '食材分類' || k.toLowerCase() === 'category') || keys.find(k => k.includes('食材分類'));
       const categoryName = catKey ? getPropText(props[catKey]) : '未分類';
 
-      // 功能分類 (支援 Notion multi_select 多重選單)
       const funcKey = keys.find(k => k.includes('功能分類') || k.includes('功能') || k.includes('保健') || k.toLowerCase().includes('function'));
       const functionCategories = (funcKey && props[funcKey]?.type === 'multi_select')
         ? props[funcKey].multi_select.map(s => s.name)
@@ -184,8 +188,8 @@ export async function fetchNotionIngredients({ betaOnly = true } = {}) {
   }
 }
 
-// 2. 抓取共食食譜資料庫
-export async function fetchNotionRecipes() {
+// 2. 抓取共食食譜資料庫（支援 Is_Beta_Open 先行版、Is_Demo_Open PRO 版）
+export async function fetchNotionRecipes({ isPro = false } = {}) {
   const token = import.meta.env.VITE_NOTION_TOKEN;
   const recipesDbId = import.meta.env.VITE_NOTION_RECIPES_DATABASE_ID;
 
@@ -211,9 +215,24 @@ export async function fetchNotionRecipes() {
 
     const data = await response.json();
 
-    return data.results.map((page, index) => {
+    const mapped = data.results.map((page, index) => {
       const props = page.properties;
       const keys = Object.keys(props);
+
+      const isBetaOpen = getCheckboxFlag(
+        props,
+        keys,
+        ['Is_Beta_Open'],
+        ['beta_open', 'is_beta'],
+        true
+      );
+      const isDemoOpen = getCheckboxFlag(
+        props,
+        keys,
+        ['Is_Demo_Open'],
+        ['demo_open', 'is_demo'],
+        false
+      );
 
       const findVal = (keywords) => {
         const matchedKey = keys.find(k => keywords.some(kw => k.toLowerCase().includes(kw.toLowerCase())));
@@ -242,6 +261,8 @@ export async function fetchNotionRecipes() {
         id: page.id || String(index + 1),
         title,
         englishCode,
+        isBetaOpen,
+        isDemoOpen,
         image: imageUrl,
         category: findVal(['食譜分類', '分類', 'category']) || '主食類',
         healthClaims,
@@ -254,6 +275,9 @@ export async function fetchNotionRecipes() {
         catSpecialNeeds: findVal(['貓貓特殊營養需求', '貓貓特殊', 'catSpecial']) || ''
       };
     });
+
+    // 先行版只顯示 Is_Beta_Open；PRO 版顯示 Is_Beta_Open 或 Is_Demo_Open
+    return mapped.filter(recipe => (isPro ? (recipe.isBetaOpen || recipe.isDemoOpen) : recipe.isBetaOpen));
   } catch (error) {
     console.error("讀取 Notion 食譜資料發生錯誤:", error);
     return null;
@@ -266,7 +290,7 @@ export async function fetchIngredients(options) {
   return Array.isArray(result) ? result : [];
 }
 
-export async function fetchRecipes() {
-  const result = await fetchNotionRecipes();
+export async function fetchRecipes(options) {
+  const result = await fetchNotionRecipes(options);
   return Array.isArray(result) ? result : [];
 }

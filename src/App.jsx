@@ -140,7 +140,7 @@ function AppLayout({
                     }
                 >
                     <BookOpen className="w-4 h-4 mb-0.5" />
-                    食譜
+                    共食食譜
                     {basket.length > 0 && (
                         <span className="absolute top-0.5 right-2 bg-amber-700 text-white text-[9px] px-1 rounded-full leading-tight">
                             {basket.length}
@@ -206,22 +206,30 @@ export default function App() {
     });
 
     useEffect(() => {
+        let active = true;
+
         async function loadData() {
+            setLoading(true);
             try {
                 const [ingData, recData] = await Promise.all([
-                    fetchIngredients(),
-                    fetchRecipes()
+                    fetchIngredients({ betaOnly: true }),
+                    fetchRecipes({ isPro })
                 ]);
+                if (!active) return;
                 setIngredients(ingData || []);
                 setRecipes(recData || []);
             } catch (err) {
                 console.error('載入資料失敗:', err);
             } finally {
-                setLoading(false);
+                if (active) setLoading(false);
             }
         }
+
         loadData();
-    }, []);
+        return () => {
+            active = false;
+        };
+    }, [isPro]);
 
     return (
         <Router>
