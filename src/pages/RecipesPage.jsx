@@ -10,8 +10,11 @@ import {
     X,
     ArrowLeft,
     Calculator,
-    PieChart
+    PieChart,
+    ExternalLink
 } from 'lucide-react';
+
+const WAITLIST_FORM_URL = 'https://forms.gle/Fiq5wfoaMC5UvJTg7';
 
 const DEFAULT_PET_PROFILE = {
     name: 'Gabriel',
@@ -80,7 +83,6 @@ export default function RecipesPage({
     const [onlyMatched, setOnlyMatched] = useState(true);
     const [selectedRecipe, setSelectedRecipe] = useState(null);
 
-    // 體重份量計算機可微調狀態（預設帶入毛孩檔案）
     const safePet = { ...DEFAULT_PET_PROFILE, ...(petProfile || {}) };
     const [calcSpecies, setCalcSpecies] = useState(safePet.species === 'dog' ? 'dog' : 'cat');
     const [calcWeight, setCalcWeight] = useState(Number(safePet.weight) || 4.5);
@@ -92,6 +94,7 @@ export default function RecipesPage({
     const basketIds = useMemo(() => new Set(safeBasket.map((b) => b.id)), [safeBasket]);
 
     const isFiltering = onlyMatched && safeBasket.length > 0;
+    const canViewProSuite = Boolean(isPro || selectedRecipe?.isDemoOpen);
 
     const displayedRecipes = useMemo(() => {
         const withMeta = safeRecipes.map((r, index) => {
@@ -116,7 +119,6 @@ export default function RecipesPage({
             .map((entry) => entry.recipe);
     }, [safeRecipes, isFiltering, basketIds]);
 
-    // 熱量與份量計算
     const portionCalc = useMemo(() => {
         const weight = Math.max(0.5, Number(calcWeight) || 4.5);
         const factor = Math.max(0.6, Number(calcFactor) || 1.2);
@@ -125,13 +127,11 @@ export default function RecipesPage({
         const rer = Math.round(70 * Math.pow(weight, 0.75));
         const dailyKcal = Math.round(rer * factor);
         const mealKcal = Math.round(dailyKcal / meals);
-        // 鮮食水分較高，以每 100g 約 1.15 kcal 估算餐重
         const mealGrams = Math.round(mealKcal / 1.15);
 
         return { rer, dailyKcal, mealKcal, mealGrams, meals };
     }, [calcWeight, calcFactor, calcMeals]);
 
-    // 營養成分分析（依所選食譜與計算機餐重等比縮放）
     const nutritionAnalysis = useMemo(() => {
         if (!selectedRecipe) return null;
 
@@ -169,6 +169,8 @@ export default function RecipesPage({
         const fKcal = fatG * 9;
         const cKcal = carbG * 4;
         const macroKcalSum = pKcal + fKcal + cKcal || 1;
+        const proteinPct = Math.round((pKcal / macroKcalSum) * 100);
+        const fatPct = Math.round((fKcal / macroKcalSum) * 100);
 
         return {
             scaledItems,
@@ -176,9 +178,9 @@ export default function RecipesPage({
             proteinG: proteinG.toFixed(1),
             fatG: fatG.toFixed(1),
             carbG: carbG.toFixed(1),
-            proteinPct: Math.round((pKcal / macroKcalSum) * 100),
-            fatPct: Math.round((fKcal / macroKcalSum) * 100),
-            carbPct: Math.max(0, 100 - Math.round((pKcal / macroKcalSum) * 100) - Math.round((fKcal / macroKcalSum) * 100))
+            proteinPct,
+            fatPct,
+            carbPct: Math.max(0, 100 - proteinPct - fatPct)
         };
     }, [selectedRecipe, portionCalc.mealGrams]);
 
@@ -386,7 +388,7 @@ export default function RecipesPage({
                                         onClick={() => openRecipeModal(recipe)}
                                         className="w-full bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs py-2.5 rounded-xl font-bold transition-all cursor-pointer"
                                     >
-                                        查看詳情與 PRO 精算
+                                        {recipe.isDemoOpen ? '查看詳情與 PRO 示範體驗' : '查看詳情與 PRO 精算'}
                                     </button>
                                 </div>
                             </div>
@@ -426,7 +428,7 @@ export default function RecipesPage({
                             </div>
                         )}
 
-                        {/* PRO 完整套件：體重份量計算機 + 完整營養成分分析 + 營養師進階客製調整 */}
+                        {/* PRO 完整套件：Is_Demo_Open 勾選時直接開放體驗 */}
                         <div className="border border-amber-300/90 bg-gradient-to-br from-amber-50/90 to-yellow-50/60 rounded-2xl p-3.5 space-y-3.5">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
@@ -434,11 +436,11 @@ export default function RecipesPage({
                                     PRO 膳食精算與客製套件
                                 </span>
                                 <span className="text-[10px] bg-amber-700 text-white px-2 py-0.5 rounded-full font-bold">
-                                    PRO 專屬
+                                    {selectedRecipe.isDemoOpen && !isPro ? '示範體驗' : 'PRO 專屬'}
                                 </span>
                             </div>
 
-                            {isPro ? (
+                            {canViewProSuite ? (
                                 <div className="space-y-3.5 text-xs text-gray-800">
                                     {/* A. 毛孩體重份量計算機 */}
                                     <div className="bg-white/90 border border-amber-200/70 rounded-xl p-3 space-y-2.5">
@@ -577,6 +579,18 @@ export default function RecipesPage({
                                             )}
                                         </div>
                                     )}
+
+                                    {!isPro && selectedRecipe.isDemoOpen && (
+                                        <a
+                                            href={WAITLIST_FORM_URL}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="w-full bg-amber-900 hover:bg-amber-800 text-amber-100 text-xs py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5"
+                                        >
+                                            <span>喜歡這套精算？登記搶先解鎖全站 PRO</span>
+                                            <ExternalLink className="w-3.5 h-3.5" />
+                                        </a>
+                                    )}
                                 </div>
                             ) : (
                                 <div className="space-y-2.5 text-xs text-gray-700">
@@ -585,16 +599,16 @@ export default function RecipesPage({
                                         <li>・完整營養成分分析（蛋白質、脂肪、碳水佔比與食材等比克數）</li>
                                         <li>・Pro 營養師進階客製調整（犬貓特殊營養建議）</li>
                                     </ul>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setSelectedRecipe(null);
-                                            navigate('/mypet');
-                                        }}
-                                        className="w-full bg-amber-900 hover:bg-amber-800 text-white text-xs py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                                    <a
+                                        href={WAITLIST_FORM_URL}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="w-full bg-amber-900 hover:bg-amber-800 text-white text-xs py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5"
                                     >
-                                        <Lock className="w-3 h-3" /> 前往我的毛孩解鎖 PRO 套件
-                                    </button>
+                                        <Lock className="w-3 h-3" />
+                                        <span>填寫表單登記解鎖 PRO 套件</span>
+                                        <ExternalLink className="w-3.5 h-3.5" />
+                                    </a>
                                 </div>
                             )}
                         </div>
