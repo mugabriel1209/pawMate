@@ -40,7 +40,7 @@ function AppLayout({
             <main className="flex-1 overflow-y-auto">
                 {loading ? (
                     <div className="p-12 text-center text-xs text-amber-800 space-y-2">
-                        <p className="animate-pulse font-bold">正在同步 Notion 共食資料庫...</p>
+                        <p className="animate-pulse font-bold">正在同步共食資料庫...</p>
                     </div>
                 ) : (
                     <Routes>
@@ -137,7 +137,7 @@ function AppLayout({
                     }
                 >
                     <BookOpen className="w-4 h-4 mb-0.5" />
-                    食譜
+                    共食食譜
                     {basket.length > 0 && (
                         <span className="absolute top-0.5 right-2 bg-amber-700 text-white text-[9px] px-1 rounded-full leading-tight">
                             {basket.length}
