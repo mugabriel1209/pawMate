@@ -36,6 +36,7 @@ const DEFAULT_PET_PROFILE = {
 
 // 依食材關鍵字提供每 100g 宏量營養估算（僅作鮮食參考）
 const NUTRITION_PER_100G = [
+    { keys: ['水', '高湯', '清湯'], kcal: 0, protein: 0.0, fat: 0.0, carb: 0.0, group: 'water' },
     { keys: ['雞', '里肌', '胸肉', '嫩雞'], kcal: 120, protein: 23.0, fat: 2.2, carb: 0.0, group: 'protein' },
     { keys: ['牛'], kcal: 185, protein: 20.5, fat: 10.8, carb: 0.0, group: 'protein' },
     { keys: ['鮭魚', '鱒魚'], kcal: 195, protein: 20.0, fat: 12.2, carb: 0.0, group: 'protein' },
@@ -48,8 +49,8 @@ const NUTRITION_PER_100G = [
     { keys: ['馬鈴薯'], kcal: 77, protein: 2.0, fat: 0.1, carb: 17.5, group: 'carb' },
     { keys: ['栗子'], kcal: 170, protein: 3.1, fat: 1.3, carb: 36.5, group: 'carb' },
     { keys: ['米飯', '飯', '燕麥'], kcal: 130, protein: 2.5, fat: 0.3, carb: 28.5, group: 'carb' },
-    { keys: ['紅蘿蔔', '胡蘿蔔', '蘿蔔'], kcal: 41, protein: 0.9, fat: 0.2, carb: 9.6, group: 'veg' },
-    { keys: ['青花菜', '花椰菜', '蔬菜', '白菜', '冬瓜', '黑木耳'], kcal: 30, protein: 2.6, fat: 0.4, carb: 5.2, group: 'veg' },
+    { keys: ['紅蘿蔔', '胡蘿蔔', '蘿蔔', '白蘿蔔'], kcal: 36, protein: 0.8, fat: 0.1, carb: 8.4, group: 'veg' },
+    { keys: ['芹菜', '青花菜', '花椰菜', '蔬菜', '白菜', '冬瓜', '黑木耳'], kcal: 24, protein: 1.5, fat: 0.2, carb: 4.2, group: 'veg' },
     { keys: ['紅棗', '枸杞', '黃耆', '茯苓'], kcal: 140, protein: 4.5, fat: 0.8, carb: 30.0, group: 'herb' }
 ];
 
@@ -66,8 +67,8 @@ function getNutritionProfile(text = '') {
     );
 }
 
-// 依物種與食材分類，計算權重（貓咪高蛋白低碳水；狗狗均衡）
 function getSpeciesGroupWeight(species, group) {
+    if (group === 'water') return 0.15;
     if (species === 'cat') {
         if (group === 'protein') return 0.85;
         if (group === 'carb') return 0.08;
@@ -83,8 +84,9 @@ function getSpeciesGroupWeight(species, group) {
 function buildIngredientItems(recipe, ingredients = [], species = 'cat') {
     const rawList = String(recipe?.ingredientsList || '').trim();
     if (rawList) {
+        // 支援換行、分號、半形逗號、全形逗號、頓號分隔
         const lines = rawList
-            .split(/\r?\n|；|;/)
+            .split(/\r?\n|；|;|,|，|、/)
             .map((line) => line.trim())
             .filter(Boolean);
 
@@ -105,7 +107,6 @@ function buildIngredientItems(recipe, ingredients = [], species = 'cat') {
         });
     }
 
-    // 備援：若 Notion 食譜份量欄位為空，改用關聯食材反查並依物種比例分配
     const relatedIds = Array.isArray(recipe?.relatedIngredientIds)
         ? recipe.relatedIngredientIds
         : [];
@@ -178,7 +179,6 @@ export default function RecipesPage({
             .map((entry) => entry.recipe);
     }, [safeRecipes, isFiltering, basketIds]);
 
-    // 計算使用者毛孩單餐熱量／克數，以及相對於「10kg 中型犬基準」的縮放倍率
     const portionCalc = useMemo(() => {
         const weight = Math.max(0.5, Number(calcWeight) || 4.5);
         const factor = Math.max(0.6, Number(calcFactor) || 1.2);
@@ -200,7 +200,6 @@ export default function RecipesPage({
         };
     }, [calcWeight, calcFactor, calcMeals]);
 
-    // 以「單人＋10kg 中型犬」基準拆算：先抓出 10kg 狗狗比例，再換算使用者毛孩與人類份量
     const nutritionAnalysis = useMemo(() => {
         if (!selectedRecipe) return null;
 
@@ -222,13 +221,14 @@ export default function RecipesPage({
         }
 
         const totalPotGrams = items.reduce((sum, it) => sum + it.potGrams, 0) || 100;
-        // 若一鍋總重高於 10kg 狗狗單餐基準，其餘視為「單人份」
         const baseDogShare = Math.min(1, BASE_DOG_MEAL_GRAMS / totalPotGrams);
         const humanGrams = Math.max(0, Math.round(totalPotGrams - totalPotGrams * baseDogShare));
 
-        // 依使用者毛孩物種權重重新微調食材比例
-        const weightedSum =
-            items.reduce((sum, it) => sum + it.potGrams * getSpeciesGroupWeight(calcSpecies, it.group), 0) || 1;
+        // 依基準清單各食材佔比等比縮放，讓使用者清楚看到「原本克數 → 建議撈出克數」
+        const scale = portionCalc.mealGrams / Math.min(totalPotGrams, BASE_DOG_MEAL_GRAMS || totalPotGrams);
+        const solidItems = items.filter((it) => it.group !== 'water');
+        const solidPotSum = solidItems.reduce((sum, it) => sum + it.potGrams, 0) || totalPotGrams;
+        const solidScale = portionCalc.mealGrams / solidPotSum;
 
         let totalKcal = 0;
         let proteinG = 0;
@@ -236,10 +236,12 @@ export default function RecipesPage({
         let carbG = 0;
 
         const scaledItems = items.map((it) => {
-            const speciesShare = (it.potGrams * getSpeciesGroupWeight(calcSpecies, it.group)) / weightedSum;
-            const grams = Math.max(1, Math.round(portionCalc.mealGrams * speciesShare));
-            const ratio = grams / 100;
+            const grams =
+                it.group === 'water'
+                    ? Math.max(10, Math.round(it.potGrams * Math.min(1, scale)))
+                    : Math.max(1, Math.round(it.potGrams * solidScale));
 
+            const ratio = grams / 100;
             const kcal = it.profile.kcal * ratio;
             const p = it.profile.protein * ratio;
             const f = it.profile.fat * ratio;
@@ -253,6 +255,7 @@ export default function RecipesPage({
             return {
                 id: it.id,
                 raw: it.raw,
+                potGrams: Math.round(it.potGrams),
                 grams,
                 dailyGrams: grams * portionCalc.meals,
                 kcal: Math.round(kcal)
@@ -550,7 +553,7 @@ export default function RecipesPage({
                                         </p>
                                         <div className="grid grid-cols-2 gap-2 text-[11px]">
                                             <label className="space-y-1">
-                                                <span className="text-gray-500">毛孩物種</span>
+                                                <span className="text-gray-500">物種</span>
                                                 <select
                                                     value={calcSpecies}
                                                     onChange={(e) => setCalcSpecies(e.target.value)}
@@ -677,7 +680,9 @@ export default function RecipesPage({
                                                                     key={it.id}
                                                                     className="flex items-center justify-between gap-2 bg-[#FDFBF7] px-2 py-1 rounded-lg"
                                                                 >
-                                                                    <span className="truncate">{it.raw}</span>
+                                                                    <span className="truncate">
+                                                                        {it.raw} <span className="text-[10px] text-gray-400">(原 {it.potGrams}g)</span>
+                                                                    </span>
                                                                     <span className="shrink-0 font-bold text-amber-950">
                                                                         {it.grams}g <span className="text-[10px] font-normal text-gray-500">/ 日 {it.dailyGrams}g</span>
                                                                     </span>
@@ -688,7 +693,7 @@ export default function RecipesPage({
                                                 </>
                                             ) : (
                                                 <p className="text-[11px] text-gray-500 bg-amber-50/70 rounded-lg px-2.5 py-2">
-                                                    這道食譜尚未填寫食材份量或關聯食材，補齊後即可自動換算克數。
+                                                    這道食譜在 Notion 尚未填寫食材份量或關聯食材，補齊後即可自動換算克數。
                                                 </p>
                                             )}
                                             <p className="text-[10px] text-gray-400">
