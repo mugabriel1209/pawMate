@@ -42,7 +42,7 @@ export default function MyPetPage({
                         毛孩食伴 PRO 會員禮遇
                     </span>
                     <span className="text-[10px] bg-amber-400 text-amber-950 px-2.5 py-0.5 rounded-full font-extrabold">
-                        先行版封鎖
+                        搶先預定體驗
                     </span>
                 </div>
 
