@@ -16,9 +16,7 @@ function AppLayout({
     basket,
     setBasket,
     isPro,
-    setIsPro,
     petProfile,
-    setPetProfile,
     weeklyPlan,
     setWeeklyPlan,
     loading
@@ -34,7 +32,7 @@ function AppLayout({
                     </span>
                 </div>
                 <span className="text-[11px] px-2.5 py-0.5 rounded-full font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    {isPro ? '✨ PRO 體驗中' : '● 免費版'}
+                    ● 免費版
                 </span>
             </header>
 
@@ -75,6 +73,7 @@ function AppLayout({
                                     basket={basket}
                                     setBasket={setBasket}
                                     isPro={isPro}
+                                    petProfile={petProfile}
                                 />
                             }
                         />
@@ -94,9 +93,7 @@ function AppLayout({
                             element={
                                 <MyPetPage
                                     isPro={isPro}
-                                    setIsPro={setIsPro}
                                     petProfile={petProfile}
-                                    setPetProfile={setPetProfile}
                                 />
                             }
                         />
@@ -140,7 +137,7 @@ function AppLayout({
                     }
                 >
                     <BookOpen className="w-4 h-4 mb-0.5" />
-                    共食食譜
+                    食譜
                     {basket.length > 0 && (
                         <span className="absolute top-0.5 right-2 bg-amber-700 text-white text-[9px] px-1 rounded-full leading-tight">
                             {basket.length}
@@ -185,12 +182,15 @@ export default function App() {
     const [basket, setBasket] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    const [isPro, setIsPro] = useState(false);
-    const [petProfile, setPetProfile] = useState({
+    // 先行版封鎖前台自助開啟 PRO
+    const isPro = false;
+
+    const [petProfile] = useState({
         name: 'Gabriel',
         species: 'cat',
         weight: 4.5,
         activityFactor: 1.2,
+        mealsPerDay: 2,
         allergies: '無',
         autoPortion: true
     });
@@ -239,9 +239,7 @@ export default function App() {
                 basket={basket}
                 setBasket={setBasket}
                 isPro={isPro}
-                setIsPro={setIsPro}
                 petProfile={petProfile}
-                setPetProfile={setPetProfile}
                 weeklyPlan={weeklyPlan}
                 setWeeklyPlan={setWeeklyPlan}
                 loading={loading}
