@@ -35,7 +35,7 @@ export default function PlannerPage({ recipes = [], isPro, weeklyPlan, setWeekly
                         </span>
                         <h2 className="text-lg font-bold text-gray-900">本週共食行事曆 ＋ 超市智慧採買單</h2>
                         <p className="text-xs text-gray-500 leading-relaxed">
-                            一鍵安排一週人寵共食菜單，系統自動加總所有需要的肉類、蔬菜與辛香料，逛超市不再漏買！
+                            一鍵安排一週人寵共食菜單，系統自動加總所有需要各種食材，逛超市不再漏買！
                         </p>
                     </div>
                     <button
