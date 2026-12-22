@@ -47,11 +47,11 @@ export default function MyPetPage({
                 </div>
 
                 <h2 className="text-sm font-bold leading-snug">
-                    14 天免費解鎖毛孩專屬精算檔案 + 超市智慧採買清單
+                    解鎖毛孩專屬精算檔案 + 超市智慧採買清單
                 </h2>
 
                 <p className="text-[11px] text-amber-100/90 leading-relaxed">
-                    先行版暂不開放前台自行切換 PRO；如需搶先體驗犬貓客製調整、體重份量精算與一週排程，請填寫表單登記。
+                    搶先體驗犬貓客製調整、體重份量精算與一週排程，請填寫表單登記。
                 </p>
 
                 <a
@@ -84,7 +84,7 @@ export default function MyPetPage({
                             <p className="font-bold text-gray-900 mt-0.5">{safePet.name}</p>
                         </div>
                         <div className="bg-[#FDFBF7] border border-amber-100 rounded-xl p-2.5">
-                            <p className="text-[10px] text-gray-500">物種</p>
+                            <p className="text-[10px] text-gray-500">毛孩種類</p>
                             <p className="font-bold text-gray-900 mt-0.5">
                                 {safePet.species === 'dog' ? '🐶 狗狗' : '🐱 貓咪'}
                             </p>
