@@ -8,18 +8,84 @@ import {
     Lock,
     Sparkles,
     X,
-    ArrowLeft
+    ArrowLeft,
+    Calculator,
+    PieChart
 } from 'lucide-react';
+
+const DEFAULT_PET_PROFILE = {
+    name: 'Gabriel',
+    species: 'cat',
+    weight: 4.5,
+    activityFactor: 1.2,
+    mealsPerDay: 2,
+    allergies: '無',
+    autoPortion: true
+};
+
+// 依食材關鍵字提供每 100g 宏量營養估算（僅作鮮食參考）
+const NUTRITION_PER_100G = [
+    { keys: ['雞', '里肌', '胸肉', '嫩雞'], kcal: 120, protein: 23.0, fat: 2.2, carb: 0.0 },
+    { keys: ['牛'], kcal: 185, protein: 20.5, fat: 10.8, carb: 0.0 },
+    { keys: ['鮭魚', '鱒魚'], kcal: 195, protein: 20.0, fat: 12.2, carb: 0.0 },
+    { keys: ['鱸魚', '鯛魚', '魚'], kcal: 105, protein: 19.5, fat: 2.4, carb: 0.0 },
+    { keys: ['豆腐'], kcal: 78, protein: 8.2, fat: 4.5, carb: 2.0 },
+    { keys: ['蛋', '蛋黃'], kcal: 155, protein: 12.6, fat: 10.8, carb: 1.1 },
+    { keys: ['南瓜'], kcal: 34, protein: 1.0, fat: 0.2, carb: 7.8 },
+    { keys: ['地瓜', '紫薯'], kcal: 88, protein: 1.4, fat: 0.2, carb: 20.5 },
+    { keys: ['山藥'], kcal: 84, protein: 2.0, fat: 0.2, carb: 19.0 },
+    { keys: ['馬鈴薯'], kcal: 77, protein: 2.0, fat: 0.1, carb: 17.5 },
+    { keys: ['栗子'], kcal: 170, protein: 3.1, fat: 1.3, carb: 36.5 },
+    { keys: ['米飯', '飯'], kcal: 130, protein: 2.5, fat: 0.3, carb: 28.5 },
+    { keys: ['紅蘿蔔', '胡蘿蔔'], kcal: 41, protein: 0.9, fat: 0.2, carb: 9.6 },
+    { keys: ['青花菜', '花椰菜', '蔬菜', '白菜'], kcal: 30, protein: 2.6, fat: 0.4, carb: 5.2 },
+    { keys: ['紅棗', '枸杞', '黃耆', '茯苓'], kcal: 140, protein: 4.5, fat: 0.8, carb: 30.0 }
+];
+
+function parseIngredientLines(ingredientsList = '') {
+    const lines = String(ingredientsList || '')
+        .split(/\r?\n|；|;/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+    return lines.map((line, idx) => {
+        const match = line.match(/(\d+(?:\.\d+)?)\s*(g|克|ml|毫升)/i);
+        const baseGrams = match ? parseFloat(match[1]) : 50;
+        const lower = line.toLowerCase();
+        const profile =
+            NUTRITION_PER_100G.find((entry) => entry.keys.some((k) => lower.includes(k))) || {
+                kcal: 85,
+                protein: 5.0,
+                fat: 2.5,
+                carb: 10.0
+            };
+
+        return {
+            id: `${idx}-${line.slice(0, 12)}`,
+            raw: line,
+            baseGrams,
+            profile
+        };
+    });
+}
 
 export default function RecipesPage({
     recipes = [],
     basket = [],
     setBasket,
-    isPro = false
+    isPro = false,
+    petProfile = DEFAULT_PET_PROFILE
 }) {
     const navigate = useNavigate();
     const [onlyMatched, setOnlyMatched] = useState(true);
     const [selectedRecipe, setSelectedRecipe] = useState(null);
+
+    // 體重份量計算機可微調狀態（預設帶入毛孩檔案）
+    const safePet = { ...DEFAULT_PET_PROFILE, ...(petProfile || {}) };
+    const [calcSpecies, setCalcSpecies] = useState(safePet.species === 'dog' ? 'dog' : 'cat');
+    const [calcWeight, setCalcWeight] = useState(Number(safePet.weight) || 4.5);
+    const [calcFactor, setCalcFactor] = useState(Number(safePet.activityFactor) || 1.2);
+    const [calcMeals, setCalcMeals] = useState(Number(safePet.mealsPerDay) || 2);
 
     const safeRecipes = Array.isArray(recipes) ? recipes : [];
     const safeBasket = Array.isArray(basket) ? basket : [];
@@ -28,18 +94,101 @@ export default function RecipesPage({
     const isFiltering = onlyMatched && safeBasket.length > 0;
 
     const displayedRecipes = useMemo(() => {
-        if (!isFiltering) return safeRecipes;
+        const withMeta = safeRecipes.map((r, index) => {
+            const relatedIds = Array.isArray(r.relatedIngredientIds) ? r.relatedIngredientIds : [];
+            const matchCount = relatedIds.filter((id) => basketIds.has(id)).length;
+            const demoRank = r.isDemoOpen ? 0 : 1;
+            return { recipe: r, matchCount, demoRank, index };
+        });
 
-        return safeRecipes
-            .map((r) => {
-                const relatedIds = Array.isArray(r.relatedIngredientIds) ? r.relatedIngredientIds : [];
-                const matchCount = relatedIds.filter((id) => basketIds.has(id)).length;
-                return { recipe: r, matchCount };
+        const filtered = isFiltering
+            ? withMeta.filter((entry) => entry.matchCount > 0)
+            : withMeta;
+
+        return filtered
+            .sort((a, b) => {
+                if (a.demoRank !== b.demoRank) return a.demoRank - b.demoRank;
+                if (isFiltering && a.matchCount !== b.matchCount) {
+                    return b.matchCount - a.matchCount;
+                }
+                return a.index - b.index;
             })
-            .filter((entry) => entry.matchCount > 0)
-            .sort((a, b) => b.matchCount - a.matchCount)
             .map((entry) => entry.recipe);
     }, [safeRecipes, isFiltering, basketIds]);
+
+    // 熱量與份量計算
+    const portionCalc = useMemo(() => {
+        const weight = Math.max(0.5, Number(calcWeight) || 4.5);
+        const factor = Math.max(0.6, Number(calcFactor) || 1.2);
+        const meals = Math.max(1, Math.min(6, Number(calcMeals) || 2));
+
+        const rer = Math.round(70 * Math.pow(weight, 0.75));
+        const dailyKcal = Math.round(rer * factor);
+        const mealKcal = Math.round(dailyKcal / meals);
+        // 鮮食水分較高，以每 100g 約 1.15 kcal 估算餐重
+        const mealGrams = Math.round(mealKcal / 1.15);
+
+        return { rer, dailyKcal, mealKcal, mealGrams, meals };
+    }, [calcWeight, calcFactor, calcMeals]);
+
+    // 營養成分分析（依所選食譜與計算機餐重等比縮放）
+    const nutritionAnalysis = useMemo(() => {
+        if (!selectedRecipe) return null;
+
+        const items = parseIngredientLines(selectedRecipe.ingredientsList);
+        const baseTotalGrams = items.reduce((sum, it) => sum + it.baseGrams, 0) || 100;
+        const scale = portionCalc.mealGrams / baseTotalGrams;
+
+        let totalKcal = 0;
+        let proteinG = 0;
+        let fatG = 0;
+        let carbG = 0;
+
+        const scaledItems = items.map((it) => {
+            const grams = Math.round(it.baseGrams * scale);
+            const ratio = grams / 100;
+            const kcal = it.profile.kcal * ratio;
+            const p = it.profile.protein * ratio;
+            const f = it.profile.fat * ratio;
+            const c = it.profile.carb * ratio;
+
+            totalKcal += kcal;
+            proteinG += p;
+            fatG += f;
+            carbG += c;
+
+            return {
+                id: it.id,
+                raw: it.raw,
+                grams,
+                kcal: Math.round(kcal)
+            };
+        });
+
+        const pKcal = proteinG * 4;
+        const fKcal = fatG * 9;
+        const cKcal = carbG * 4;
+        const macroKcalSum = pKcal + fKcal + cKcal || 1;
+
+        return {
+            scaledItems,
+            totalKcal: Math.round(totalKcal),
+            proteinG: proteinG.toFixed(1),
+            fatG: fatG.toFixed(1),
+            carbG: carbG.toFixed(1),
+            proteinPct: Math.round((pKcal / macroKcalSum) * 100),
+            fatPct: Math.round((fKcal / macroKcalSum) * 100),
+            carbPct: Math.max(0, 100 - Math.round((pKcal / macroKcalSum) * 100) - Math.round((fKcal / macroKcalSum) * 100))
+        };
+    }, [selectedRecipe, portionCalc.mealGrams]);
+
+    const openRecipeModal = (recipe) => {
+        setCalcSpecies(safePet.species === 'dog' ? 'dog' : 'cat');
+        setCalcWeight(Number(safePet.weight) || 4.5);
+        setCalcFactor(Number(safePet.activityFactor) || 1.2);
+        setCalcMeals(Number(safePet.mealsPerDay) || 2);
+        setSelectedRecipe(recipe);
+    };
 
     const clearBasket = () => {
         if (typeof setBasket === 'function') {
@@ -85,7 +234,7 @@ export default function RecipesPage({
 
                 {safeBasket.length === 0 ? (
                     <div className="flex items-center justify-between gap-2 text-xs text-gray-500">
-                        <span>尚未勾選食材，目前顯示全部共食食譜。</span>
+                        <span>尚未勾選食材，目前顯示全部共食食譜（PRO 示範置頂）。</span>
                         <button
                             type="button"
                             onClick={() => navigate('/ingredients')}
@@ -164,12 +313,6 @@ export default function RecipesPage({
             ) : (
                 <div className="space-y-4">
                     {displayedRecipes.map((recipe) => {
-                        const hasDetails =
-                            recipe.steps ||
-                            recipe.coDiningTip ||
-                            recipe.dogSpecialNeeds ||
-                            recipe.catSpecialNeeds;
-
                         const relatedIds = Array.isArray(recipe.relatedIngredientIds)
                             ? recipe.relatedIngredientIds
                             : [];
@@ -178,7 +321,11 @@ export default function RecipesPage({
                         return (
                             <div
                                 key={recipe.id}
-                                className="bg-white rounded-2xl overflow-hidden shadow-xs border border-gray-100"
+                                className={`bg-white rounded-2xl overflow-hidden shadow-xs border ${
+                                    recipe.isDemoOpen
+                                        ? 'border-amber-400 ring-1 ring-amber-300/60'
+                                        : 'border-gray-100'
+                                }`}
                             >
                                 <div className="relative">
                                     <img
@@ -190,6 +337,11 @@ export default function RecipesPage({
                                         className="w-full h-44 object-cover bg-gray-100"
                                     />
                                     <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                                        {recipe.isDemoOpen && (
+                                            <span className="text-xs bg-amber-900/95 text-amber-200 px-2.5 py-1 rounded-full font-bold shadow-xs">
+                                                ⭐ PRO 示範
+                                            </span>
+                                        )}
                                         {matchedCount > 0 && (
                                             <span className="text-xs bg-emerald-700/95 text-white px-2.5 py-1 rounded-full font-bold shadow-xs">
                                                 符合 {matchedCount} 項食材
@@ -229,15 +381,13 @@ export default function RecipesPage({
                                         </div>
                                     )}
 
-                                    {hasDetails && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setSelectedRecipe(recipe)}
-                                            className="w-full bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs py-2.5 rounded-xl font-bold transition-all cursor-pointer"
-                                        >
-                                            查看詳情
-                                        </button>
-                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => openRecipeModal(recipe)}
+                                        className="w-full bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs py-2.5 rounded-xl font-bold transition-all cursor-pointer"
+                                    >
+                                        查看詳情與 PRO 精算
+                                    </button>
                                 </div>
                             </div>
                         );
@@ -245,7 +395,7 @@ export default function RecipesPage({
                 </div>
             )}
 
-            {/* 食譜詳情彈窗 */}
+            {/* 食譜詳情彈窗（含烹調步驟、分鍋小撇步、PRO 三合一功能） */}
             {selectedRecipe && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
                     <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl max-h-[85vh] overflow-y-auto">
@@ -276,47 +426,178 @@ export default function RecipesPage({
                             </div>
                         )}
 
-                        {(selectedRecipe.dogSpecialNeeds || selectedRecipe.catSpecialNeeds) && (
-                            <div className="border border-amber-300/80 bg-gradient-to-br from-amber-50/90 to-yellow-50/60 rounded-xl p-3 space-y-2">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-amber-900 flex items-center gap-1">
-                                        <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                                        Pro 營養師進階客製調整
-                                    </span>
-                                    <span className="text-[10px] bg-amber-600 text-white px-2 py-0.5 rounded-full font-bold">
-                                        PRO 專屬
-                                    </span>
-                                </div>
+                        {/* PRO 完整套件：體重份量計算機 + 完整營養成分分析 + 營養師進階客製調整 */}
+                        <div className="border border-amber-300/90 bg-gradient-to-br from-amber-50/90 to-yellow-50/60 rounded-2xl p-3.5 space-y-3.5">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+                                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                                    PRO 膳食精算與客製套件
+                                </span>
+                                <span className="text-[10px] bg-amber-700 text-white px-2 py-0.5 rounded-full font-bold">
+                                    PRO 專屬
+                                </span>
+                            </div>
 
-                                {isPro ? (
-                                    <div className="space-y-2 text-xs text-gray-700 whitespace-pre-line leading-relaxed">
-                                        {selectedRecipe.dogSpecialNeeds && (
-                                            <div className="bg-white/80 p-2.5 rounded-lg border border-amber-200/50">
-                                                <p className="font-bold text-amber-900 mb-1">🐶 狗狗特殊營養需求：</p>
-                                                <p>{selectedRecipe.dogSpecialNeeds}</p>
+                            {isPro ? (
+                                <div className="space-y-3.5 text-xs text-gray-800">
+                                    {/* A. 毛孩體重份量計算機 */}
+                                    <div className="bg-white/90 border border-amber-200/70 rounded-xl p-3 space-y-2.5">
+                                        <p className="font-bold text-amber-950 flex items-center gap-1.5">
+                                            <Calculator className="w-3.5 h-3.5 text-amber-700" />
+                                            毛孩體重份量計算機
+                                        </p>
+                                        <div className="grid grid-cols-2 gap-2 text-[11px]">
+                                            <label className="space-y-1">
+                                                <span className="text-gray-500">物種</span>
+                                                <select
+                                                    value={calcSpecies}
+                                                    onChange={(e) => setCalcSpecies(e.target.value)}
+                                                    className="w-full bg-[#FDFBF7] border border-amber-200 rounded-lg px-2 py-1.5 font-medium"
+                                                >
+                                                    <option value="cat">🐱 貓咪</option>
+                                                    <option value="dog">🐶 狗狗</option>
+                                                </select>
+                                            </label>
+                                            <label className="space-y-1">
+                                                <span className="text-gray-500">體重 (kg)</span>
+                                                <input
+                                                    type="number"
+                                                    step="0.1"
+                                                    min="0.5"
+                                                    value={calcWeight}
+                                                    onChange={(e) => setCalcWeight(e.target.value)}
+                                                    className="w-full bg-[#FDFBF7] border border-amber-200 rounded-lg px-2 py-1.5 font-medium"
+                                                />
+                                            </label>
+                                            <label className="space-y-1">
+                                                <span className="text-gray-500">活動係數</span>
+                                                <select
+                                                    value={calcFactor}
+                                                    onChange={(e) => setCalcFactor(Number(e.target.value))}
+                                                    className="w-full bg-[#FDFBF7] border border-amber-200 rounded-lg px-2 py-1.5 font-medium"
+                                                >
+                                                    <option value={1.0}>1.0 熟齡/減重</option>
+                                                    <option value={1.2}>1.2 絕育一般</option>
+                                                    <option value={1.4}>1.4 活動量高</option>
+                                                    <option value={1.6}>1.6 未絕育/成長</option>
+                                                </select>
+                                            </label>
+                                            <label className="space-y-1">
+                                                <span className="text-gray-500">每日餐數</span>
+                                                <select
+                                                    value={calcMeals}
+                                                    onChange={(e) => setCalcMeals(Number(e.target.value))}
+                                                    className="w-full bg-[#FDFBF7] border border-amber-200 rounded-lg px-2 py-1.5 font-medium"
+                                                >
+                                                    <option value={2}>2 餐</option>
+                                                    <option value={3}>3 餐</option>
+                                                    <option value={4}>4 餐</option>
+                                                </select>
+                                            </label>
+                                        </div>
+
+                                        <div className="bg-emerald-50 border border-emerald-200/80 rounded-lg p-2.5 flex items-center justify-between">
+                                            <div>
+                                                <p className="text-[10px] text-emerald-800">
+                                                    RER {portionCalc.rer} kcal ・ 每日 {portionCalc.dailyKcal} kcal
+                                                </p>
+                                                <p className="text-[11px] font-bold text-emerald-950">
+                                                    {calcSpecies === 'dog' ? '🐶' : '🐱'} 本餐建議鮮食總重
+                                                </p>
                                             </div>
-                                        )}
-                                        {selectedRecipe.catSpecialNeeds && (
-                                            <div className="bg-white/80 p-2.5 rounded-lg border border-amber-200/50">
-                                                <p className="font-bold text-amber-900 mb-1">🐱 貓貓特殊營養需求：</p>
-                                                <p>{selectedRecipe.catSpecialNeeds}</p>
-                                            </div>
-                                        )}
+                                            <span className="text-base font-extrabold text-emerald-800">
+                                                約 {portionCalc.mealGrams} g
+                                            </span>
+                                        </div>
                                     </div>
-                                ) : (
+
+                                    {/* B. 完整營養成分分析 */}
+                                    {nutritionAnalysis && (
+                                        <div className="bg-white/90 border border-amber-200/70 rounded-xl p-3 space-y-2">
+                                            <div className="flex items-center justify-between">
+                                                <p className="font-bold text-amber-950 flex items-center gap-1.5">
+                                                    <PieChart className="w-3.5 h-3.5 text-amber-700" />
+                                                    完整營養成分分析（單餐估算）
+                                                </p>
+                                                <span className="text-[10px] text-gray-500">
+                                                    約 {nutritionAnalysis.totalKcal} kcal
+                                                </span>
+                                            </div>
+
+                                            <div className="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+                                                <div className="bg-amber-50 rounded-lg p-1.5">
+                                                    <p className="text-gray-500 text-[10px]">蛋白質</p>
+                                                    <p className="font-bold text-amber-950">
+                                                        {nutritionAnalysis.proteinG}g ({nutritionAnalysis.proteinPct}%)
+                                                    </p>
+                                                </div>
+                                                <div className="bg-orange-50 rounded-lg p-1.5">
+                                                    <p className="text-gray-500 text-[10px]">脂肪</p>
+                                                    <p className="font-bold text-orange-950">
+                                                        {nutritionAnalysis.fatG}g ({nutritionAnalysis.fatPct}%)
+                                                    </p>
+                                                </div>
+                                                <div className="bg-emerald-50 rounded-lg p-1.5">
+                                                    <p className="text-gray-500 text-[10px]">碳水</p>
+                                                    <p className="font-bold text-emerald-950">
+                                                        {nutritionAnalysis.carbG}g ({nutritionAnalysis.carbPct}%)
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            {nutritionAnalysis.scaledItems.length > 0 && (
+                                                <div className="text-[11px] text-gray-600 space-y-0.5 pt-1 border-t border-gray-100">
+                                                    {nutritionAnalysis.scaledItems.map((it) => (
+                                                        <p key={it.id} className="truncate">
+                                                            ・{it.raw} → 約 <strong className="text-gray-900">{it.grams}g</strong>
+                                                        </p>
+                                                    ))}
+                                                </div>
+                                            )}
+                                            <p className="text-[10px] text-gray-400">
+                                                ※ 為天然鮮食成分估算值，不含額外營養補充粉；慢性病毛孩請先諮詢獸醫師。
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    {/* C. Pro 營養師進階客製調整 */}
+                                    {(selectedRecipe.dogSpecialNeeds || selectedRecipe.catSpecialNeeds) && (
+                                        <div className="space-y-2 whitespace-pre-line leading-relaxed">
+                                            {selectedRecipe.dogSpecialNeeds && (
+                                                <div className="bg-white/90 p-2.5 rounded-lg border border-amber-200/60">
+                                                    <p className="font-bold text-amber-900 mb-1">🐶 狗狗特殊營養需求：</p>
+                                                    <p>{selectedRecipe.dogSpecialNeeds}</p>
+                                                </div>
+                                            )}
+                                            {selectedRecipe.catSpecialNeeds && (
+                                                <div className="bg-white/90 p-2.5 rounded-lg border border-amber-200/60">
+                                                    <p className="font-bold text-amber-900 mb-1">🐱 貓貓特殊營養需求：</p>
+                                                    <p>{selectedRecipe.catSpecialNeeds}</p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="space-y-2.5 text-xs text-gray-700">
+                                    <ul className="space-y-1 text-[11px] text-amber-950">
+                                        <li>・毛孩體重份量計算機（RER / DER 與單餐建議克數）</li>
+                                        <li>・完整營養成分分析（蛋白質、脂肪、碳水佔比與食材等比克數）</li>
+                                        <li>・Pro 營養師進階客製調整（犬貓特殊營養建議）</li>
+                                    </ul>
                                     <button
                                         type="button"
                                         onClick={() => {
                                             setSelectedRecipe(null);
                                             navigate('/mypet');
                                         }}
-                                        className="w-full bg-amber-900 hover:bg-amber-800 text-white text-xs py-2 rounded-xl font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                                        className="w-full bg-amber-900 hover:bg-amber-800 text-white text-xs py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                                     >
-                                        <Lock className="w-3 h-3" /> 前往我的毛孩解鎖 PRO 調整
+                                        <Lock className="w-3 h-3" /> 前往我的毛孩解鎖 PRO 套件
                                     </button>
-                                )}
-                            </div>
-                        )}
+                                </div>
+                            )}
+                        </div>
 
                         <button
                             type="button"
