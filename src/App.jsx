@@ -1,8 +1,9 @@
 // src/App.jsx
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, NavLink } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, NavLink, useLocation } from 'react-router-dom';
 import { Utensils, ShieldCheck, BookOpen, CalendarCheck, PawPrint } from 'lucide-react';
 import { fetchIngredients, fetchRecipes } from './services/notionService';
+import { trackPageView } from './utils/analytics';
 
 import HomePage from './pages/HomePage';
 import IngredientsPage from './pages/IngredientsPage';
@@ -21,6 +22,13 @@ function AppLayout({
     setWeeklyPlan,
     loading
 }) {
+    const location = useLocation();
+
+    // SPA 路由切換時補發 GA4 page_view
+    useEffect(() => {
+        trackPageView(`${location.pathname}${location.search}`);
+    }, [location.pathname, location.search]);
+
     return (
         <div className="min-h-screen bg-[#FDFBF7] text-gray-800 max-w-md mx-auto shadow-xl relative flex flex-col">
             {/* 頂部品牌標題列 */}
@@ -32,7 +40,7 @@ function AppLayout({
                     </span>
                 </div>
                 <span className="text-[11px] px-2.5 py-0.5 rounded-full font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    ● 免費版
+                    ● 先行版
                 </span>
             </header>
 
@@ -40,7 +48,7 @@ function AppLayout({
             <main className="flex-1 overflow-y-auto">
                 {loading ? (
                     <div className="p-12 text-center text-xs text-amber-800 space-y-2">
-                        <p className="animate-pulse font-bold">正在同步共食資料庫...</p>
+                        <p className="animate-pulse font-bold">正在同步資料庫...</p>
                     </div>
                 ) : (
                     <Routes>
@@ -70,6 +78,7 @@ function AppLayout({
                             element={
                                 <RecipesPage
                                     recipes={recipes}
+                                    ingredients={ingredients}
                                     basket={basket}
                                     setBasket={setBasket}
                                     isPro={isPro}
