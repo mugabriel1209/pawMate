@@ -138,6 +138,13 @@ export async function fetchNotionIngredients({ betaOnly = true } = {}) {
             ? [getPropText(props[funcKey])]
             : ['一般保養'];
 
+      // 優先讀取 Notion「五性」欄位，相容舊欄位「四氣 / 性味 / 屬性」
+      const natureKey =
+        keys.find(k => k.trim() === '五性') ||
+        keys.find(k => k.includes('五性')) ||
+        keys.find(k => k.trim() === '四氣' || k.includes('四氣') || k.includes('性味') || k.includes('屬性'));
+      const natureValue = natureKey ? getPropText(props[natureKey]) : '';
+
       const name = findVal(['食材名稱', '名稱', 'name']) || `未命名食材 ${index + 1}`;
       const englishName = findVal(['英文', 'english', 'eng']) || '';
 
@@ -183,18 +190,21 @@ export async function fetchNotionIngredients({ betaOnly = true } = {}) {
         warnings = [`⚠️ ${getPropText(props[warningKey])}`];
       }
 
+      const finalNature = natureValue || '平性';
+
       return {
         id: page.id || String(index + 1),
         name,
         englishName,
         isBetaOpen,
-        category: categoryName || '未填寫',
-        functionCategories: functionCategories.length > 0 ? functionCategories : ['未填寫'],
-        functionCategory: functionCategories[0] || '一未填寫',
-        dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '未填寫',
-        catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '未填寫',
-        qi: findVal(['四氣', '性味', '屬性', 'qi']) || '未填寫',
-        flavor: findVal(['五味', '味道', 'flavor']) || '未填寫',
+        category: categoryName || '其他類',
+        functionCategories: functionCategories.length > 0 ? functionCategories : ['一般保養'],
+        functionCategory: functionCategories[0] || '一般保養',
+        dogSafe: findVal(['適合狗狗', '狗狗', '狗', 'dog']) || '適量',
+        catSafe: findVal(['適合貓咪', '貓咪', '貓', 'cat']) || '適量',
+        nature: finalNature,
+        qi: finalNature,
+        flavor: findVal(['五味', '味道', 'flavor']) || '甘',
         gi: giVal,
         giLevel,
         gl: glVal,
@@ -282,7 +292,6 @@ export async function fetchNotionRecipes({ isPro = false } = {}) {
       const relationKey = keys.find(k => props[k]?.type === 'relation');
       const relatedIngredientIds = relationKey ? props[relationKey].relation.map(r => r.id) : [];
 
-      // 精準比對「食材份量清單 / 食材分量清單」，再退回包含「份量 / 分量 / 食材清單」的欄位
       const ingredientListKey =
         keys.find(k => k.trim() === '食材份量清單' || k.trim() === '食材分量清單') ||
         keys.find(k => k.includes('份量') || k.includes('分量') || k.includes('食材清單'));
@@ -310,7 +319,6 @@ export async function fetchNotionRecipes({ isPro = false } = {}) {
       };
     });
 
-    // 先行版只顯示 Is_Beta_Open；PRO 版顯示 Is_Beta_Open 或 Is_Demo_Open
     return mapped.filter(recipe => (isPro ? (recipe.isBetaOpen || recipe.isDemoOpen) : recipe.isBetaOpen));
   } catch (error) {
     console.error('讀取 Notion 食譜資料發生錯誤:', error);

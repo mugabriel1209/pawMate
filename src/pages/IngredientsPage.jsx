@@ -358,7 +358,8 @@ export default function IngredientsPage({ ingredients = [], recipes = [], basket
                             <div>
                                 <h3 className="text-base font-bold text-gray-900">{selectedIngredient.name}</h3>
                                 <p className="text-[11px] text-gray-500">
-                                    {selectedIngredient.category} ・ 四氣：{selectedIngredient.qi} ・ 五味：
+                                    {selectedIngredient.category} ・ 五性：
+                                    {selectedIngredient.nature || selectedIngredient.qi || '平性'} ・ 五味：
                                     {selectedIngredient.flavor}
                                 </p>
                             </div>
